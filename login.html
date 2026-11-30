@@ -38,6 +38,12 @@
       <p class="error" id="ep"></p>
     </div>
 
+    <div class="field" id="tf" style="display:none">
+      <label for="c">Authentication code</label>
+      <input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="6-digit code or backup code" aria-describedby="ec">
+      <p class="error" id="ec"></p>
+    </div>
+
     <a class="forgot" href="#" id="fg">Forgot Password?</a>
     <button class="btn btn-primary" id="go" type="submit">Get Started</button>
     <p class="switch">Don't have an account? <a href="register.html">Register</a></p>
@@ -74,11 +80,16 @@ $('f').onsubmit = e => {
   fetch('api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ login: u.value.trim(), password: p.value }),
+    body: JSON.stringify({ login: u.value.trim(), password: p.value, ...($('tf').style.display === 'none' ? {} : { code: $('c').value.trim() }) }),
   })
     .then(async res => {
-      if (res.ok) { window.dotoGo('welcome.html'); return; }
       const data = await res.json().catch(() => ({}));
+      if (res.ok && data.twoFactorRequired) {   // akun memakai 2FA: minta kode dari aplikasi authenticator
+        $('tf').style.display = ''; go.disabled = false; go.textContent = 'Verify'; $('c').focus();
+        st.textContent = 'Enter the 6-digit code from your authenticator app.';
+        return;
+      }
+      if (res.ok) { window.dotoGo('welcome.html'); return; }
       throw new Error(data.error || 'Sign in failed.');
     })
     .catch(err => { go.disabled = false; go.textContent = 'Get Started'; st.textContent = err.message; });
@@ -86,6 +97,7 @@ $('f').onsubmit = e => {
 
 // Sudah login? Langsung ke halaman Welcome.
 fetch('api/me').then(res => { if (res.ok) location.replace('welcome.html'); });
+if (new URLSearchParams(location.search).get('deleted')) st.textContent = 'Akun Anda telah dihapus.';
 if (new URLSearchParams(location.search).get('registered')) st.textContent = 'Akun berhasil dibuat. Silakan login.';
 $('fg').onclick = e => { e.preventDefault(); st.textContent = 'Fitur reset password belum diaktifkan.'; };
 $('gg').onclick = () => { st.textContent = 'Google Sign-In belum dikonfigurasi.'; };
