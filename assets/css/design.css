@@ -142,8 +142,10 @@ input[aria-invalid="true"] { border-color: var(--err); }
 /* Fade-in halaman + hujan foto bisnis di latar */
 @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes page-out { from { opacity: 1; } to { opacity: 0; } }
-body { animation: page-in .9s ease-out both; }
-body.page-leave { animation: page-out .45s ease-in both; pointer-events: none; }
+/* Hanya isi panel kaca yang fade; latar, sidebar, topbar, dan hujan tetap diam. */
+body.app-page .main, body.app > main, body > main.login-main, body > main.reg-main, body > main.cmp-main { animation: page-in .9s ease-out both; }
+body.page-leave .main, body.page-leave > main { animation: page-out .45s ease-in both; }
+body.page-leave { pointer-events: none; }
  
 .rain { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .brand, main { position: relative; z-index: 1; }
@@ -170,7 +172,7 @@ body.page-leave { animation: page-out .45s ease-in both; pointer-events: none; }
 }
  
 @media (prefers-reduced-motion: reduce) {
-  body { animation: none; }
+  body.app-page .main, body > main { animation: none !important; }
 }
 /* =========================================================
    5. Aplikasi (projects, board, task, tokens, AI)
@@ -416,6 +418,14 @@ tr.revoked td { color: var(--mute); }
 }
 .msg.assistant { align-self: flex-start; border-radius: 16px 16px 16px 4px; }
 .msg.thinking p { color: var(--mute); font-style: italic; }
+.msg.wide { max-width: 100%; }
+.msg .ai-table { margin: 8px 0; overflow-x: auto; max-width: 100%; border-radius: 10px; border: 1px solid var(--divider); }
+.msg table { width: 100%; min-width: 0; table-layout: auto; border-collapse: collapse; font-size: .8rem; line-height: 1.35; }
+.msg th, .msg td { padding: 6px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--divider-soft); }
+.msg th { font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--mute) 10%, transparent); }
+.msg td:first-child { white-space: nowrap; }
+.msg td.num, .msg th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.msg tr:last-child td { border-bottom: 0; }
 .action-card { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--action-card-bg); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
 .action-card ul { margin: 8px 0; padding-left: 18px; font-size: .84rem; }
 .action-card .actions { display: flex; gap: 8px; }
@@ -861,7 +871,8 @@ body.cal-page .cal-main { flex: 1; min-height: 0; max-width: none; margin: 0; pa
 .cal-chip:first-child { padding-left: 10px; }
 .cal-chip i { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: .58rem; color: #fff; }
 .cal-chip.on { background: var(--accent-strong); color: #fff; }
-.cal-upcoming { display: flex; flex-direction: column; gap: 8px; }
+.cal-upcoming { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; padding-right: 2px; }
+.cal-count { margin: 0 0 -4px; font-size: .68rem; font-weight: 600; color: var(--mute); }
 .up { display: block; width: 100%; padding: 8px 10px; border-radius: 10px; text-align: left; background: color-mix(in srgb, var(--c) 13%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
 .up:hover { background: color-mix(in srgb, var(--c) 22%, transparent); }
 .up b { display: block; font-size: .78rem; color: var(--c); }
@@ -894,6 +905,7 @@ body.cal-page .cal-main { flex: 1; min-height: 0; max-width: none; margin: 0; pa
   .cal-card { margin-right: 30px; }
   .cal-side { position: absolute; top: 0; right: 0; bottom: 0; padding-left: 38px; transform: translateX(calc(100% - 30px)); transition: transform .28s ease; }
   .cal-side.open { z-index: 4; transform: none; box-shadow: -10px 0 30px rgba(30,60,130,.25); }
+  .cal-side:not(.open) .cal-side-in { visibility: hidden; }
   .cal-toggle { display: grid; place-items: center; position: absolute; left: 3px; top: 50%; width: 24px; height: 52px; margin-top: -26px; border-radius: 12px; font-size: 1.1rem; background: var(--accent-strong); color: #fff; }
   .cal-side.open .cal-toggle { transform: rotate(180deg); }
 }
@@ -1018,9 +1030,27 @@ html[data-accent="purple"] { --accent: #8b5cf6; } html[data-accent="teal"] { --a
 html[data-accent="orange"] { --accent: #f97316; } html[data-accent="pink"] { --accent: #ec4899; }
 html[data-text="small"] { font-size: 87.5%; } html[data-text="large"] { font-size: 112.5%; }
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-html[data-motion="reduce"] .cursor-glow { display: none; }
+html[data-motion="reduce"] .cursor-glow, html[data-motion="reduce"] .rain { display: none; }
 html[data-motion="reduce"] .hold.holding::before { transition: width 1.2s linear !important; } /* konfirmasi tahan tetap jalan */
 html[data-embed="1"] .topbar { display: none; }
+html[data-embed="1"] body { background: transparent !important; min-height: 0; }
+html[data-embed="1"] .cursor-glow, html[data-embed="1"] .glow { display: none; }
+html[data-embed="1"] body > main { animation: none; }
+/* Panel Agen AI di dalam Compact: header ringkas, chat menggulir, kolom ketik tetap di bawah */
+html[data-embed="1"] .ai-wrap { max-width: none; height: 100%; display: flex; flex-direction: column; }
+html[data-embed="1"] body.app > main.page { padding: 8px; max-width: none; height: 100vh; display: flex; flex-direction: column; }
+html[data-embed="1"] .ai-wrap .page-head { margin-bottom: 8px; }
+html[data-embed="1"] .ai-wrap .page-head h1 { font-size: 1.05rem; }
+html[data-embed="1"] .ai-wrap .page-head .sub, html[data-embed="1"] .ai-wrap .page-head .eyebrow { display: none; }
+html[data-embed="1"] .ai-wrap > .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; overflow: hidden; }
+html[data-embed="1"] .ai-wrap .chips { flex: none; flex-wrap: nowrap; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; }
+html[data-embed="1"] .ai-wrap .prompt-chip { flex: none; padding: 5px 10px; font-size: .74rem; }
+html[data-embed="1"] .ai-wrap .chat { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 8px; }
+html[data-embed="1"] .ai-wrap .msg { max-width: 94%; font-size: .82rem; }
+html[data-embed="1"] .ai-wrap form { flex: none; }
+html[data-embed="1"] .ai-wrap .btn-ghost { flex: none; margin-top: 6px; }
+html[data-embed="1"] .cal-main { padding: 8px; }
+.cmp-row.late { box-shadow: inset 3px 0 0 #e5484d; outline: 0; }
 /* Compact: jarak seluruh aplikasi dirapatkan */
 html[data-compact="1"] body.app .page { padding-top: 12px; padding-bottom: 18px; }
 html[data-compact="1"] .page-head { margin-bottom: 8px; }

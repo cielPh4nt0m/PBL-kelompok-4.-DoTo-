@@ -511,6 +511,7 @@
 
   /* ---------- penanda kecil: ini bukan backend asli ---------- */
   document.addEventListener('DOMContentLoaded', function () {
+    if (window.self !== window.top) return;   // di dalam iframe (panel Compact): banner cukup sekali di jendela utama
     if (location.protocol === 'file:') {
       var w = document.createElement('div');
       w.setAttribute('style', 'position:fixed;left:0;right:0;top:0;z-index:10000;padding:12px 16px;background:#b42318;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center');

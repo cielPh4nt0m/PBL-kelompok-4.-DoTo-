@@ -19,7 +19,7 @@
 ];
 
   var layer = document.querySelector('.rain');
-  if (!layer || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!layer || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce') return;
 
   var COUNT = innerWidth < 640 ? 8 : 14;
   var rand = function (a, b) { return a + Math.random() * (b - a); };

@@ -9,7 +9,7 @@ const ORDER = ['in_progress', 'needs_review', 'todo', 'idea', 'done'];
 const today = new Date();
 today.setHours(0, 0, 0, 0);
 const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmt = (s) => (s ? parse(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '—');
+const fmt = (s) => (s ? parse(s).toLocaleDateString((window.DotoLang || {}).locale || 'id-ID', { day: 'numeric', month: 'short' }) : '—');
 
 async function loadTasks(key) {
   const board = await api.get(`/projects/${encodeURIComponent(key)}/board`);

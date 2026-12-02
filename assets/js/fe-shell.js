@@ -790,7 +790,7 @@ function initAiPrefsPage() {
   const sw = (k, on, label) => `<button type="button" class="nf-sw" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-k="${k}"><i></i></button>`;
   const seg = (name, opts, cur) => `<div class="ap-seg" role="radiogroup">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${cur === v}" data-seg="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const card = (n, title, sub, icon, body) => `<section class="aip-card"><header><span class="nf-ico">${icon}</span><div><h2>${n}. ${title}</h2><small>${sub}</small></div></header><div class="aip-body">${body}</div></section>`;
-  const when = (ts) => new Date(ts).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (ts) => new Date(ts).toLocaleString((window.DotoLang || {}).locale || 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const li = (e) => `<li><small>${when(e.ts)}</small><b>${esc(e.title || '')}</b>${e.status ? `<span class="aip-st st-${e.status}">${e.status}</span>` : ''}${e.detail ? `<small class="aip-d">${esc(e.detail)}</small>` : ''}</li>`;
   const list = (items, empty) => (items.length ? `<ul class="aip-list">${items.map(li).join('')}</ul>` : `<p class="cal-empty">${empty}</p>`);
 
@@ -1253,7 +1253,7 @@ function initSettingsPage() {
     }
   };
 
-  // Bahasa: baru menyimpan pilihan (terjemahan antarmuka belum ada)
+  // Bahasa: simpan pilihan lalu muat ulang agar seluruh teks antarmuka berganti
   const paintLang = (l) => document.querySelectorAll('#setLang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
   let lang = 'id';
   try { lang = localStorage.getItem('doto-lang') || 'id'; } catch { /* abaikan */ }
@@ -1262,8 +1262,9 @@ function initSettingsPage() {
     const b = e.target.closest('button[data-lang]');
     if (!b) return;
     try { localStorage.setItem('doto-lang', b.dataset.lang); } catch { /* abaikan */ }
+    if (b.dataset.lang === lang) return;
     paintLang(b.dataset.lang);
-    toast('Pilihan bahasa disimpan. Terjemahan antarmuka menyusul.');
+    location.reload();
   };
   $('setBell').onclick = () => toast('Notifikasi belum tersedia.');
 }

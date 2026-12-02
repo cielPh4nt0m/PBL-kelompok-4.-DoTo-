@@ -481,9 +481,59 @@ function messageBubble(m) {
   if (m.isError) {
     return h('div', { class: cls }, h('p', { class: 'form-error', style: 'margin:0' }, 'The AI failed to respond. Please try again.'));
   }
-  return h('div', { class: cls },
-    h('p', { style: 'white-space:pre-wrap' }, m.content),
+  const parts = splitContent(m.content);
+  const hasTable = parts.some((x) => x.table);
+  return h('div', { class: cls + (hasTable ? ' wide' : '') },
+    parts.map((x) => (x.table ? tableBlock(x.table) : h('p', { style: 'white-space:pre-wrap' }, x.text))),
     m.proposedAction ? actionCard(m.proposedAction) : null);
+}
+
+// Tabel buatan AI (format markdown "| a | b |" atau kolom dipisah tab) digambar sebagai <table> sungguhan,
+// bukan teks lurus, supaya kolomnya sejajar dan bisa digulir ke samping di layar sempit.
+const cellsOf = (line) => {
+  const t = line.trim();
+  const raw = t.includes('|') ? t.replace(/^\|/, '').replace(/\|$/, '').split('|') : t.split('\t');
+  return raw.map((c) => c.trim());
+};
+const isRule = (cells) => cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+const looksRow = (line) => (line.includes('|') && line.split('|').length >= 3) || (line.includes('\t') && line.split('\t').length >= 2);
+
+function splitContent(text) {
+  const lines = String(text ?? '').split('\n');
+  const out = [];
+  let buf = [];
+  const flush = () => { if (buf.length) { out.push({ text: buf.join('\n') }); buf = []; } };
+  for (let i = 0; i < lines.length; ) {
+    if (looksRow(lines[i])) {
+      let j = i;
+      while (j < lines.length && looksRow(lines[j])) j++;
+      const block = lines.slice(i, j).map(cellsOf);
+      const rows = block.filter((r) => !isRule(r));
+      if (rows.length >= 2) {
+        flush();
+        const head = block.length > 1 && isRule(block[1]) ? rows.shift() : null;
+        out.push({ table: { head, rows } });
+        i = j;
+        continue;
+      }
+    }
+    buf.push(lines[i]);
+    i++;
+  }
+  flush();
+  return out.length ? out : [{ text: '' }];
+}
+
+function tableBlock({ head, rows }) {
+  const cols = Math.max(head ? head.length : 0, ...rows.map((r) => r.length));
+  const isNum = (c) => /^[-+]?[\d.,]+%?$/.test(c);
+  const numCol = Array.from({ length: cols }, (_, c) => rows.length > 0 && rows.every((r) => !r[c] || isNum(r[c])));
+  const cell = (tag, v, c) => h(tag, { class: numCol[c] ? 'num' : null }, v ?? '');
+  const pad = (r) => Array.from({ length: cols }, (_, c) => r[c] ?? '');
+  return h('div', { class: 'ai-table' },
+    h('table', {},
+      head ? h('thead', {}, h('tr', {}, pad(head).map((v, c) => cell('th', v, c)))) : null,
+      h('tbody', {}, rows.map((r) => h('tr', {}, pad(r).map((v, c) => cell('td', v, c)))))));
 }
 
 async function send(text) {
