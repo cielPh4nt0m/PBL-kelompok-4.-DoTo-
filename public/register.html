@@ -55,7 +55,7 @@
     <div class="divider">or</div>
     <button class="btn btn-outline" type="button" id="gg">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
-      Sign in with Google
+      Daftar dengan Google
     </button>
     <div id="ggBtnWrap" style="display:flex;justify-content:center;margin-top:8px"></div>
     <p class="status" id="st" role="status"></p>
@@ -63,119 +63,64 @@
   </form>
 </main>
 
-<script>
-const $ = id => document.getElementById(id), u = $('u'), e = $('e'), p = $('p'), st = $('st');
-function bad(el, msg, out) { el.setAttribute('aria-invalid', !!msg); $(out).textContent = msg || ''; }
+<script type="module">
+import { setFieldError, bindHoldPassword, initGoogleAuth, redirectIfAuthenticated } from './assets/js/auth-page.js';
 
-const eye = $('eye');
-eye.setAttribute('aria-label', 'Hold to show password');
-eye.style.userSelect = 'none'; eye.style.webkitUserSelect = 'none'; eye.style.touchAction = 'none';
-const reveal = on => { p.type = on ? 'text' : 'password'; eye.setAttribute('aria-pressed', on); };
-eye.addEventListener('pointerdown', ev => { ev.preventDefault(); reveal(true); });
-['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(t => eye.addEventListener(t, () => reveal(false)));
-eye.addEventListener('keydown', ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); reveal(true); } });
-eye.addEventListener('keyup', ev => { if (ev.key === ' ' || ev.key === 'Enter') reveal(false); });
-eye.addEventListener('contextmenu', ev => ev.preventDefault());
+const $ = (id) => document.getElementById(id);
+const u = $('u');
+const e = $('e');
+const p = $('p');
+const st = $('st');
+const go = $('go');
 
-$('f').onsubmit = ev => {
-  ev.preventDefault(); st.textContent = '';
-  const a = /^[a-z0-9._]{3,15}$/.test(u.value.trim()) ? '' : 'Username must be 3–15 characters: lowercase letters, numbers, _ or .';
+bindHoldPassword(p, $('eye'));
+redirectIfAuthenticated();
+
+$('f').onsubmit = (ev) => {
+  ev.preventDefault();
+  st.textContent = '';
+  const a = /^[a-z0-9._]{3,32}$/.test(u.value.trim()) ? '' : 'Username must be 3–32 characters: lowercase letters, numbers, _ or .';
   const b = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.value.trim()) ? '' : 'Enter a valid email address.';
   const c = p.value.length >= 6 ? '' : 'Password must be at least 6 characters.';
-  bad(u, a, 'eu'); bad(e, b, 'ee'); bad(p, c, 'ep');
+  setFieldError(u, a, 'eu');
+  setFieldError(e, b, 'ee');
+  setFieldError(p, c, 'ep');
   const first = a ? u : b ? e : c ? p : null;
-  if (first) { first.focus(); return; }
-  const go = $('go'); go.disabled = true; go.textContent = 'Creating account…';
+  if (first) {
+    first.focus();
+    return;
+  }
+  go.disabled = true;
+  go.textContent = 'Creating account…';
   fetch('api/auth/register', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: u.value.trim(), email: e.value.trim(), password: p.value }),
   })
-    .then(async res => {
+    .then(async (res) => {
       if (res.ok) {
-        // Setelah mendaftar, pengguna login ulang (backend otomatis membuat sesi, jadi sesi itu ditutup dulu).
-        await fetch('api/auth/logout', { method: 'POST' });
+        await fetch('api/auth/logout', { method: 'POST', credentials: 'same-origin' });
         window.dotoGo('login.html?registered=1');
         return;
       }
       const data = await res.json().catch(() => ({}));
-      // Tampilkan error validasi per field dari server (mis. username sudah dipakai).
       const details = data.details ? ' ' + Object.entries(data.details).map(([f, m]) => `${f} ${m}`).join('; ') : '';
       throw new Error((data.error || 'Registration failed.') + details);
     })
-    .catch(err => { go.disabled = false; go.textContent = 'Get Started'; st.textContent = err.message; });
-};
-$('fg').onclick = ev => { ev.preventDefault(); st.textContent = 'Untuk ganti password, silakan masuk lalu buka Settings > Security & Privacy.'; };
-
-let googleClientId = null;
-let googleInitialized = false;
-async function handleGoogleResponse(response) {
-  if (!response || !response.credential) return;
-  st.textContent = 'Memverifikasi akun Google…';
-  try {
-    const res = await fetch('api/auth/google', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: response.credential }),
+    .catch((err) => {
+      go.disabled = false;
+      go.textContent = 'Get Started';
+      st.textContent = err.message;
     });
-    if (res.ok) {
-      window.dotoGo('welcome.html');
-      return;
-    }
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Pendaftaran Google gagal.');
-  } catch (err) {
-    st.textContent = err.message;
-  }
-}
-
-function initGoogleGsi() {
-  if (!googleClientId || !window.google || !window.google.accounts || !window.google.accounts.id || googleInitialized) return false;
-  googleInitialized = true;
-  window.google.accounts.id.initialize({
-    client_id: googleClientId,
-    callback: handleGoogleResponse,
-    ux_mode: 'popup',
-  });
-  const wrap = $('ggBtnWrap');
-  if (wrap) {
-    const btnW = wrap.clientWidth > 0 ? Math.min(300, wrap.clientWidth) : 280;
-    window.google.accounts.id.renderButton(wrap, {
-      theme: 'outline',
-      size: 'large',
-      width: btnW,
-      text: 'signup_with',
-      shape: 'pill',
-    });
-    $('gg').style.display = 'none';
-  }
-  return true;
-}
-
-let configLoaded = false;
-fetch('api/config/public')
-  .then(r => r.json())
-  .then(cfg => {
-    configLoaded = true;
-    if (cfg && cfg.googleClientId) {
-      googleClientId = cfg.googleClientId;
-      if (!initGoogleGsi()) {
-        const iv = setInterval(() => { if (initGoogleGsi()) clearInterval(iv); }, 300);
-        setTimeout(() => clearInterval(iv), 8000);
-      }
-    }
-  })
-  .catch(() => { configLoaded = true; });
-
-$('gg').onclick = () => {
-  if (initGoogleGsi() || googleInitialized) {
-    window.google.accounts.id.prompt();
-  } else if (configLoaded && !googleClientId) {
-    st.textContent = 'Google Sign-In belum dikonfigurasi pada server (GOOGLE_CLIENT_ID kosong).';
-  } else {
-    st.textContent = 'Memuat layanan Google Sign-In… Pastikan koneksi internet & Origin Google Cloud Console aktif.';
-  }
 };
+
+$('fg').onclick = (ev) => {
+  ev.preventDefault();
+  st.textContent = 'Untuk ganti password, silakan masuk lalu buka Settings > Security & Privacy.';
+};
+
+initGoogleAuth({ btn: $('gg'), wrap: $('ggBtnWrap'), statusEl: st, text: 'signup_with' });
 </script>
 </body>
 </html>

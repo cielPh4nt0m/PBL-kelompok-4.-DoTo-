@@ -281,11 +281,6 @@ PROMPT;
         ];
     }
 
-    private static function implodeSegments(array $segments): string
-    {
-        return implode(', ', $segments);
-    }
-
     /**
      * Fallback analisis cerdas di sisi server apabila API key LLM tidak aktif/mengalami gangguan.
      *

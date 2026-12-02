@@ -14,21 +14,23 @@ async function render(me) {
   const canManage = me.id === project.createdBy;
   document.title = `Doto – ${project.name} members`;
 
-  const memberRows = members.map((member) => h('div', { class: 'action-card row-form' },
-    h('div', {},
-      h('strong', {}, member.name),
-      h('p', { class: 'sub' }, `${member.email}${member.id === project.createdBy ? ' · Project creator' : ''}`)),
-    canManage && member.id !== project.createdBy
-      ? h('button', { class: 'btn-danger', type: 'button',
-        onclick: async () => {
-          try {
-            await api.del(`${projectPath}/members/${encodeURIComponent(member.id)}`);
-            await render(me);
-          } catch (err) {
-            alert(errorText(err));
-          }
-        } }, 'Remove')
-      : null));
+  const memberRows = members.length
+    ? members.map((member) => h('div', { class: 'action-card row-form' },
+        h('div', {},
+          h('strong', {}, member.name),
+          h('p', { class: 'sub' }, `${member.email || 'Email disembunyikan (profil privat)'}${member.role ? ` · ${member.role}` : ''}${member.id === project.createdBy ? ' · Project creator' : ''}`)),
+        canManage && member.id !== project.createdBy
+          ? h('button', { class: 'btn-danger', type: 'button',
+            onclick: async () => {
+              try {
+                await api.del(`${projectPath}/members/${encodeURIComponent(member.id)}`);
+                await render(me);
+              } catch (err) {
+                alert(errorText(err));
+              }
+            } }, 'Remove')
+          : null))
+    : [h('p', { class: 'cal-empty' }, 'Belum ada anggota.')];
 
   const email = h('input', { type: 'email', placeholder: 'Registered user email',
     'aria-label': 'Registered user email', required: true });

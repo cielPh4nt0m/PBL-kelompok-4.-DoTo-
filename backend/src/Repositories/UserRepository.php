@@ -80,6 +80,16 @@ final class UserRepository
         $pdo->prepare($sql)->execute($params);
     }
 
+    public static function incrementSessionVersion(\PDO $pdo, string $userId): int
+    {
+        $pdo->prepare('UPDATE users SET session_version = session_version + 1 WHERE id = :id')
+            ->execute(['id' => $userId]);
+        $stmt = $pdo->prepare('SELECT session_version FROM users WHERE id = :id');
+        $stmt->execute(['id' => $userId]);
+        $version = $stmt->fetchColumn();
+        return $version !== false ? (int) $version : 1;
+    }
+
     public static function getNotificationPreferences(\PDO $pdo, string $userId): ?array
     {
         $stmt = $pdo->prepare('SELECT prefs FROM notification_preferences WHERE user_id = :user_id');

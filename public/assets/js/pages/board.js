@@ -252,12 +252,16 @@ async function render() {
         h('h1', {}, board.project.name),
         h('p', { class: 'sub' }, `${total} task${total === 1 ? '' : 's'} across ${board.segments.length} segment${board.segments.length === 1 ? '' : 's'}. Done tasks are archived after ${board.project.archiveAfterHours} hours.`)),
       h('div', { class: 'row-form' },
-        h('a', { class: 'btn btn-outline btn-inline', href: `members.html?key=${encodeURIComponent(key)}` }, 'Members'),
+        h('a', { class: 'btn btn-outline btn-inline btn-members', href: `members.html?key=${encodeURIComponent(key)}` }, 'Members'),
         h('label', { class: 'check g2', style: 'padding:8px 12px' },
           h('input', { type: 'checkbox', checked: includeArchived,
             onchange: (e) => { includeArchived = e.target.checked; render(); } }),
           'Show archived'))),
-    h('div', { class: 'board' }, board.segments.map(segmentColumn), addSegmentColumn()));
+    h('div', { class: 'board' },
+      board.segments.length
+        ? board.segments.map(segmentColumn)
+        : h('section', { class: 'segment-col g1' }, h('p', { class: 'cal-empty', style: 'margin:0' }, 'Belum ada segment. Tambahkan segment pertama di samping.')),
+      addSegmentColumn()));
   content.querySelector('.board').scrollLeft = scrollLeft;
 }
 

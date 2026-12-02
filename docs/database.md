@@ -7,7 +7,7 @@ Konvensi umum:
 - ID dari aplikasi berupa UUID v4 yang disimpan sebagai `CHAR(36)`; baris audit status yang dibuat langsung oleh trigger memakai `UUID()` dari MySQL/MariaDB.
 - Semua timestamp berupa milidetik sejak Unix epoch yang disimpan sebagai `BIGINT`, kecuali `tasks.due_date` bertipe `DATE` (`YYYY-MM-DD`).
 - DBMS: MySQL/MariaDB, engine `InnoDB`, charset `utf8mb4`, kolasi `utf8mb4_unicode_ci`.
-- Total tabel aktif: **11 tabel bisnis** pada `schema.sql` + **1 tabel metadata migrasi** (`schema_migrations`) yang dibuat otomatis oleh `migrate.php`.
+- Total tabel aktif: **12 tabel bisnis** pada `schema.sql` + **1 tabel metadata migrasi** (`schema_migrations`) yang dibuat otomatis oleh `migrate.php`.
 - Versi PostgreSQL (tidak dipakai aplikasi produksi, artefak tugas basis data) ada di [`backend/database/schema-postgres.sql`](../backend/database/schema-postgres.sql).
 
 ---
@@ -16,12 +16,13 @@ Konvensi umum:
 
 CDM menggambarkan entitas bisnis, atribut konseptual, dan hubungan antarentitas tanpa detail implementasi fisik DBMS (tanpa foreign key teknis dan tipe data fisik).
 
-![Diagram CDM DoTo (11 Entitas Bisnis)](img/cdm.png)
+![Diagram CDM DoTo (12 Entitas Bisnis)](img/cdm.png)
 
 ```mermaid
 erDiagram
     USER ||--o{ API_TOKEN : "memiliki"
     USER ||--o| NOTIFICATION_PREFERENCE : "mengatur notifikasi"
+    USER |o--o{ SECURITY_AUDIT_LOG : "tercatat di"
     USER ||--o{ PROJECT : "membuat"
     PROJECT ||--o{ PROJECT_MEMBER : "memiliki anggota"
     USER ||--o{ PROJECT_MEMBER : "bergabung"
@@ -48,6 +49,21 @@ erDiagram
         boolean email_verified
         text avatar_data
         string google_sub UK
+        string visibility
+        boolean two_factor_enabled
+        string two_factor_secret
+        string two_factor_pending_secret
+        text two_factor_backup_codes
+        integer session_version
+        datetime deleted_at
+        datetime created_at
+    }
+    SECURITY_AUDIT_LOG {
+        identifier id PK
+        string action
+        string status
+        string detail
+        string ip_address
         datetime created_at
     }
     API_TOKEN {
@@ -125,11 +141,11 @@ erDiagram
     }
 ```
 
-### Daftar Entitas CDM (11 Entitas Bisnis)
+### Daftar Entitas CDM (12 Entitas Bisnis)
 
 | No | Entitas | Keterangan |
 |---|---|---|
-| 1 | `USER` | Pengguna DoTo. Mendukung login kredensial (`username`/`email` + password bcrypt) maupun Google OAuth 2.0 (`google_sub`), profil (`role`, `bio`, `team_key`, `avatar_data`), serta status verifikasi email. |
+| 1 | `USER` | Pengguna DoTo. Mendukung login kredensial (`username`/`email` + password bcrypt) maupun Google OAuth 2.0 (`google_sub`), profil (`role`, `bio`, `team_key`, `avatar_data`, `visibility`), status verifikasi email, 2FA TOTP + backup codes, versi sesi (`session_version`), serta penanda hapus/anonimasi (`deleted_at`). |
 | 2 | `API_TOKEN` | Token Bearer (`doto_...`, disimpan sebagai hash SHA-256) untuk akses klien CLI dan MCP server. Mendukung soft-revoke (`revoked_at`). |
 | 3 | `NOTIFICATION_PREFERENCE` | Preferensi notifikasi per pengguna dalam format JSON terstruktur (5 grup & 20 tombol pengaturan). |
 | 4 | `PROJECT` | Proyek tim dengan kode unik (`key`, mis. `K4`, `WEB`), counter penomoran tiket (`next_seq`), dan durasi arsip otomatis (`archive_after_hours`). |
@@ -140,26 +156,28 @@ erDiagram
 | 9 | `TASK_HISTORY` | Jejak audit perubahan dan komentar pada tugas, termasuk kanal pelaku (`web`, `cli`, `agent`, atau `sql`) dan nama agen AI bila ada. |
 | 10 | `TASK_ARCHIVE_QUEUE` | Antrean jadwal pengarsipan otomatis yang dikelola trigger saat tugas masuk/keluar status `done` atau benar-benar diarsipkan. |
 | 11 | `TASK_ASSIGNMENT_HISTORY` | Log audit tingkat database khusus perpindahan penanggung jawab (assignee) tugas, termasuk perubahan via SQL langsung. |
+| 12 | `SECURITY_AUDIT_LOG` | Catatan audit aktivitas keamanan akun (2FA, perubahan password, logout semua perangkat, perubahan visibilitas, ekspor, dan penghapusan akun). |
 
-### Kardinalitas Relasi CDM (15 Relasi)
+### Kardinalitas Relasi CDM (16 Relasi)
 
 | No | Relasi | Kardinalitas | Keterangan |
 |---|---|---|---|
 | 1 | `USER` memiliki `API_TOKEN` | `1 : 0..N` | Satu pengguna dapat memiliki banyak token CLI/MCP. |
 | 2 | `USER` mengatur `NOTIFICATION_PREFERENCE` | `1 : 0..1` | Setiap pengguna memiliki paling banyak satu baris preferensi notifikasi. |
-| 3 | `USER` membuat `PROJECT` | `1 : 0..N` | Setiap proyek wajib memiliki satu pembuat (`created_by`). |
-| 4 | `PROJECT` memiliki anggota `PROJECT_MEMBER` | `1 : 0..N` | Pembuat proyek otomatis terdaftar sebagai anggota pertama. |
-| 5 | `USER` bergabung lewat `PROJECT_MEMBER` | `1 : 0..N` | Satu pengguna dapat tergabung di banyak proyek (termasuk auto-join `K4` saat login Google). |
-| 6 | `PROJECT` terdiri dari `SEGMENT` | `1 : 0..N` | Nama segment unik di dalam masing-masing proyek. |
-| 7 | `PROJECT` berisi `TASK` | `1 : 0..N` | Setiap tugas terikat ke satu proyek (tidak dapat dipindah proyek). |
-| 8 | `SEGMENT` mengelompokkan `TASK` | `1 : 0..N` | Setiap tugas wajib berada pada satu segment milik proyeknya. |
-| 9 | `USER` membuat `TASK` | `1 : 0..N` | Pembuat tugas wajib tercatat. |
-| 10 | `USER` ditugaskan ke `TASK` | `0..1 : 0..N` | Assignee bersifat opsional (`NULL`), tetapi jika diisi wajib anggota proyek. |
-| 11 | `TASK` diberi label `TASK_TAG` | `1 : 0..N` | Label unik per tugas. |
-| 12 | `TASK` tercatat di `TASK_HISTORY` | `1 : 0..N` | Setiap pembuatan, perubahan field/status, komentar, dan arsip dicatat. |
-| 13 | `USER` melakukan `TASK_HISTORY` | `0..1 : 0..N` | Pelaku bisa `NULL` apabila perubahan status terjadi langsung lewat SQL tanpa variabel sesi. |
-| 14 | `TASK` dijadwalkan di `TASK_ARCHIVE_QUEUE` | `1 : 0..1` | Satu tugas memiliki maksimal satu entri jadwal arsip. |
-| 15 | `TASK` memiliki `TASK_ASSIGNMENT_HISTORY` | `1 : 0..N` | Mencatat histori perpindahan assignee di tingkat database. |
+| 3 | `USER` tercatat di `SECURITY_AUDIT_LOG` | `0..1 : 0..N` | Setiap peristiwa keamanan terkait pengguna dicatat; referensi `user_id` boleh `NULL`. |
+| 4 | `USER` membuat `PROJECT` | `1 : 0..N` | Setiap proyek wajib memiliki satu pembuat (`created_by`). |
+| 5 | `PROJECT` memiliki anggota `PROJECT_MEMBER` | `1 : 0..N` | Pembuat proyek otomatis terdaftar sebagai anggota pertama. |
+| 6 | `USER` bergabung lewat `PROJECT_MEMBER` | `1 : 0..N` | Satu pengguna dapat tergabung di banyak proyek (termasuk auto-join `K4` saat login Google). |
+| 7 | `PROJECT` terdiri dari `SEGMENT` | `1 : 0..N` | Nama segment unik di dalam masing-masing proyek. |
+| 8 | `PROJECT` berisi `TASK` | `1 : 0..N` | Setiap tugas terikat ke satu proyek (tidak dapat dipindah proyek). |
+| 9 | `SEGMENT` mengelompokkan `TASK` | `1 : 0..N` | Setiap tugas wajib berada pada satu segment milik proyeknya. |
+| 10 | `USER` membuat `TASK` | `1 : 0..N` | Pembuat tugas wajib tercatat. |
+| 11 | `USER` ditugaskan ke `TASK` | `0..1 : 0..N` | Assignee bersifat opsional (`NULL`), tetapi jika diisi wajib anggota proyek. |
+| 12 | `TASK` diberi label `TASK_TAG` | `1 : 0..N` | Label unik per tugas. |
+| 13 | `TASK` tercatat di `TASK_HISTORY` | `1 : 0..N` | Setiap pembuatan, perubahan field/status, komentar, dan arsip dicatat. |
+| 14 | `USER` melakukan `TASK_HISTORY` | `0..1 : 0..N` | Pelaku bisa `NULL` apabila perubahan status terjadi langsung lewat SQL tanpa variabel sesi. |
+| 15 | `TASK` dijadwalkan di `TASK_ARCHIVE_QUEUE` | `1 : 0..1` | Satu tugas memiliki maksimal satu entri jadwal arsip. |
+| 16 | `TASK` memiliki `TASK_ASSIGNMENT_HISTORY` | `1 : 0..N` | Mencatat histori perpindahan assignee di tingkat database. |
 
 ---
 
@@ -167,12 +185,13 @@ erDiagram
 
 PDM menggambarkan tabel fisik sesuai [`backend/database/schema.sql`](../backend/database/schema.sql) dan [`backend/database/migrate.php`](../backend/database/migrate.php), lengkap dengan tipe data MySQL/MariaDB, primary key, foreign key, unique key, dan index.
 
-![Diagram PDM DoTo (11 Tabel Bisnis + schema_migrations)](img/pdm.png)
+![Diagram PDM DoTo (12 Tabel Bisnis + schema_migrations)](img/pdm.png)
 
 ```mermaid
 erDiagram
     users ||--o{ api_tokens : "user_id"
     users ||--o| notification_preferences : "user_id (CASCADE)"
+    users |o--o{ security_audit_logs : "user_id (SET NULL)"
     users ||--o{ projects : "created_by"
     projects ||--o{ project_members : "project_id"
     users ||--o{ project_members : "user_id"
@@ -200,6 +219,22 @@ erDiagram
         TINYINT(1) email_verified "DEFAULT 0"
         MEDIUMTEXT avatar_data "NULL"
         VARCHAR(128) google_sub UK "NULL"
+        VARCHAR(16) visibility "DEFAULT 'team'"
+        TINYINT(1) two_factor_enabled "DEFAULT 0"
+        VARCHAR(64) two_factor_secret "NULL"
+        VARCHAR(64) two_factor_pending_secret "NULL"
+        TEXT two_factor_backup_codes "NULL"
+        INT session_version "DEFAULT 1"
+        BIGINT deleted_at "NULL"
+        BIGINT created_at
+    }
+    security_audit_logs {
+        CHAR(36) id PK
+        CHAR(36) user_id FK "NULL"
+        VARCHAR(64) action
+        VARCHAR(24) status
+        VARCHAR(255) detail "NULL"
+        VARCHAR(64) ip_address "NULL"
         BIGINT created_at
     }
     api_tokens {
@@ -296,13 +331,13 @@ Kolom tanpa keterangan `NULL` bersifat `NOT NULL`.
 
 ---
 
-### Kamus Data Lengkap (Data Dictionary — 12 Tabel)
+### Kamus Data Lengkap (Data Dictionary — 13 Tabel)
 
 #### 1. `users`
 | Kolom | Tipe Data | Null | Default | Key / Constraint | Keterangan |
 |---|---|---|---|---|---|
 | `id` | `CHAR(36)` | NOT NULL | - | `PRIMARY KEY` | UUID v4 pengguna |
-| `username` | `VARCHAR(32)` | NOT NULL | - | `UNIQUE (users_username_unique)` | Handle unik (`^[a-z0-9._]{3,15}$`) |
+| `username` | `VARCHAR(32)` | NOT NULL | - | `UNIQUE (users_username_unique)` | Handle unik (`^[a-z0-9._]{3,32}$`) |
 | `email` | `VARCHAR(255)` | NOT NULL | - | `UNIQUE (users_email_unique)` | Alamat email unik |
 | `name` | `VARCHAR(255)` | NOT NULL | - | - | Nama tampilan pengguna |
 | `password_hash` | `VARCHAR(255)` | NULL | `NULL` | - | Hash bcrypt (`NULL` untuk Google-only / `system`) |
@@ -312,6 +347,13 @@ Kolom tanpa keterangan `NULL` bersifat `NOT NULL`.
 | `email_verified` | `TINYINT(1)` | NOT NULL | `0` | - | Status verifikasi email (`0` belum, `1` terverifikasi) |
 | `avatar_data` | `MEDIUMTEXT` | NULL | `NULL` | - | URL atau Data URI avatar (validasi app <= 300 KB) |
 | `google_sub` | `VARCHAR(128)` | NULL | `NULL` | `UNIQUE (users_google_sub_unique)` | Subject ID unik dari Google OAuth 2.0 |
+| `visibility` | `VARCHAR(16)` | NOT NULL | `'team'` | - | Visibilitas profil (`team`, `public`, `private`) |
+| `two_factor_enabled` | `TINYINT(1)` | NOT NULL | `0` | - | Status aktif autentikasi dua faktor (`0` nonaktif, `1` aktif) |
+| `two_factor_secret` | `VARCHAR(64)` | NULL | `NULL` | - | Secret TOTP Base32 aktif |
+| `two_factor_pending_secret` | `VARCHAR(64)` | NULL | `NULL` | - | Secret TOTP sementara sebelum verifikasi aktivasi |
+| `two_factor_backup_codes` | `TEXT` | NULL | `NULL` | - | JSON array hash SHA-256 kode cadangan sekali pakai |
+| `session_version` | `INT` | NOT NULL | `1` | - | Versi sesi untuk invalidasi sesi lama (ganti password / logout semua / hapus akun) |
+| `deleted_at` | `BIGINT` | NULL | `NULL` | - | Cap waktu anonimasi/penghapusan akun (epoch ms, `NULL` = aktif) |
 | `created_at` | `BIGINT` | NOT NULL | - | - | Waktu pembuatan akun (Unix epoch ms) |
 
 #### 2. `api_tokens`
@@ -418,7 +460,18 @@ Kolom tanpa keterangan `NULL` bersifat `NOT NULL`.
 | `new_assignee_id` | `CHAR(36)` | NULL | `NULL` | - | UUID assignee sesudah perubahan (tanpa FK) |
 | `created_at` | `BIGINT` | NOT NULL | - | `INDEX (task_id, created_at)` | Waktu perpindahan assignee (epoch ms) |
 
-#### 12. `schema_migrations` *(dibuat otomatis oleh `migrate.php`)*
+#### 12. `security_audit_logs`
+| Kolom | Tipe Data | Null | Default | Key / Constraint | Keterangan |
+|---|---|---|---|---|---|
+| `id` | `CHAR(36)` | NOT NULL | - | `PRIMARY KEY` | UUID v4 log audit keamanan |
+| `user_id` | `CHAR(36)` | NULL | `NULL` | `FK -> users(id) ON DELETE SET NULL`, `INDEX (security_audit_user_idx)` | Referensi pengguna terkait (`NULL` bila terhapus/anonim) |
+| `action` | `VARCHAR(64)` | NOT NULL | - | - | Jenis aksi keamanan (mis. `twofa_enable`, `login_2fa`, `password_change`, `logout_all`, `data_export`, `account_delete`) |
+| `status` | `VARCHAR(24)` | NOT NULL | - | - | Status hasil aksi (mis. `ok`, `failed`, `requested`) |
+| `detail` | `VARCHAR(255)` | NULL | `NULL` | - | Keterangan ringkas tambahan (dipotong maks. 255 karakter) |
+| `ip_address` | `VARCHAR(64)` | NULL | `NULL` | - | Alamat IP klien (dipotong maks. 64 karakter) |
+| `created_at` | `BIGINT` | NOT NULL | - | `INDEX (security_audit_user_idx)` | Waktu kejadian audit (epoch ms) |
+
+#### 13. `schema_migrations` *(dibuat otomatis oleh `migrate.php`)*
 | Kolom | Tipe Data | Null | Default | Key / Constraint | Keterangan |
 |---|---|---|---|---|---|
 | `version` | `VARCHAR(80)` | NOT NULL | - | `PRIMARY KEY` | Pengenal migrasi idempoten (mis. `project_members_backfill_v1`) |
@@ -426,7 +479,7 @@ Kolom tanpa keterangan `NULL` bersifat `NOT NULL`.
 
 ---
 
-### Constraint dan Index (32 Definisi)
+### Constraint dan Index (36 Definisi)
 
 | Tabel | Nama | Jenis | Kolom | Referensi / Aksi |
 |---|---|---|---|---|
@@ -464,11 +517,13 @@ Kolom tanpa keterangan `NULL` bersifat `NOT NULL`.
 | `task_archive_queue` | `task_archive_queue_task_fk` | FK | `task_id` | `tasks(id)` (`RESTRICT`) |
 | `task_assignment_history` | `task_assignment_history_task_idx` | INDEX | `task_id, created_at` | |
 | `task_assignment_history` | `task_assignment_history_task_fk` | FK | `task_id` | `tasks(id)` (`RESTRICT`) |
+| `security_audit_logs` | `security_audit_user_idx` | INDEX | `user_id, created_at` | |
+| `security_audit_logs` | `security_audit_user_fk` | FK | `user_id` | `users(id)` (`ON DELETE SET NULL`) |
 
 Catatan integritas:
 
 - `task_tags` tidak memakai primary key terpisah; keunikan baris dijamin oleh unique key `(task_id, label)`.
-- Seluruh foreign key memakai aksi default MySQL InnoDB (`ON DELETE RESTRICT ON UPDATE RESTRICT`), **kecuali** `notification_preferences.fk_notif_prefs_user` yang memakai `ON DELETE CASCADE` agar preferensi ikut terhapus jika akun pengguna dihapus.
+- Seluruh foreign key memakai aksi default MySQL InnoDB (`ON DELETE RESTRICT ON UPDATE RESTRICT`), **kecuali** `notification_preferences.fk_notif_prefs_user` yang memakai `ON DELETE CASCADE` agar preferensi ikut terhapus jika akun pengguna dihapus, serta `security_audit_logs.security_audit_user_fk` yang memakai `ON DELETE SET NULL` agar jejak audit keamanan tetap tersimpan.
 - `tasks.project_id` secara teoretis dapat diturunkan melalui `segments.project_id`, namun sengaja disimpan langsung di `tasks` (denormalisasi terkontrol) untuk mendukung `UNIQUE KEY (project_id, seq)`, composite FK `tasks_assignee_member_fk (project_id, assignee_id)`, dan index board `(project_id, segment_id, status)`.
 - `task_archive_queue` menyimpan jadwal turunan yang dikelola trigger; `tasks.archived_at` tetap menjadi sumber kebenaran waktu arsip aktual.
 
@@ -480,6 +535,7 @@ Validasi nilai enum dilakukan pada lapisan aplikasi ([`backend/src/Support/Enums
 
 | Kolom | Nilai yang Valid | Default |
 |---|---|---|
+| `users.visibility` | `team`, `public`, `private` | `team` |
 | `tasks.status` | `idea`, `todo`, `in_progress`, `needs_review`, `done` | `idea` |
 | `tasks.priority` | `low`, `medium`, `high`, `urgent` | `medium` |
 | `task_history.actor_channel` | `web`, `cli`, `agent`, `sql` | `sql` (fallback trigger SQL langsung) |

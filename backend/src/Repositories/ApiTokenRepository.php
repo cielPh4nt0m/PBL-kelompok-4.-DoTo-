@@ -55,4 +55,10 @@ final class ApiTokenRepository
         $stmt = $pdo->prepare('UPDATE api_tokens SET revoked_at = :now WHERE id = :id');
         $stmt->execute(['now' => $nowMs, 'id' => $id]);
     }
+
+    public static function revokeAllByUser(\PDO $pdo, string $userId, int $nowMs): void
+    {
+        $stmt = $pdo->prepare('UPDATE api_tokens SET revoked_at = :now WHERE user_id = :user_id AND revoked_at IS NULL');
+        $stmt->execute(['now' => $nowMs, 'user_id' => $userId]);
+    }
 }

@@ -126,8 +126,8 @@ final class Validator
 
     public static function requireUsername(array $data, string $field = 'username'): string
     {
-        $value = trim(self::requireString($data, $field));
-        if (!preg_match('/^[A-Za-z0-9_.]{3,32}$/', $value)) {
+        $value = strtolower(trim(self::requireString($data, $field)));
+        if (!preg_match('/^[a-z0-9_.]{3,32}$/', $value)) {
             throw new ValidationException('Invalid request', [$field => 'must be 3-32 characters: letters, numbers, _ or .']);
         }
         return $value;

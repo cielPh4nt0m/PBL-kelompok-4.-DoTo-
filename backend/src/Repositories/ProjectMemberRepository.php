@@ -16,7 +16,7 @@ final class ProjectMemberRepository
     public static function listByProject(\PDO $pdo, string $projectId): array
     {
         $stmt = $pdo->prepare(
-            'SELECT u.id, u.username, u.email, u.name, m.joined_at
+            'SELECT u.id, u.username, u.email, u.name, u.role, u.bio, u.visibility, m.joined_at
              FROM project_members m JOIN users u ON u.id = m.user_id
              WHERE m.project_id = ? ORDER BY m.joined_at, u.username'
         );

@@ -9,7 +9,7 @@ const ORDER = ['in_progress', 'needs_review', 'todo', 'idea', 'done'];
 const today = new Date();
 today.setHours(0, 0, 0, 0);
 const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmt = (s) => (s ? parse(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '—');
+const fmt = (s) => (s ? parse(s).toLocaleDateString((window.DotoLang || {}).locale || 'id-ID', { day: 'numeric', month: 'short' }) : '—');
 
 async function loadTasks(key) {
   const board = await api.get(`/projects/${encodeURIComponent(key)}/board`);
@@ -33,8 +33,21 @@ async function start() {
   const projects = await api.get('/projects');
   const wanted = (new URLSearchParams(location.search).get('key') || '').toUpperCase();
   let key = (projects.find((p) => p.key.toUpperCase() === wanted) || projects.find((p) => p.key === 'K4') || projects[0] || {}).key;
+  document.querySelectorAll('.cmp-tabs button').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('.cmp-tabs button, .cmp-panel').forEach((el) => el.classList.toggle('on', el.dataset.p === b.dataset.p));
+    };
+  });
+  $('cmpAi').src = 'ai.html?embed=1';
   if (!key) {
-    $('cmpList').innerHTML = '<p class="cal-empty" style="padding:12px">Belum ada proyek.</p>';
+    $('cmpProj').hidden = true;
+    $('cmpCount').hidden = true;
+    $('cmpBoard').textContent = 'Create project';
+    $('cmpList').innerHTML = '<div class="cal-empty" style="padding:18px;text-align:center"><p style="margin:0 0 10px">Belum ada proyek. Buat proyek pertama →</p><a class="btn btn-primary btn-inline" href="projects.html">Create project</a></div>';
+    const calPanel = document.querySelector('.cmp-panel[data-p="c"]');
+    if (calPanel) {
+      calPanel.innerHTML = '<div class="cal-empty" style="padding:24px;text-align:center"><p style="margin:0 0 10px">Belum ada proyek. Buat proyek pertama →</p><a class="btn btn-primary btn-inline" href="projects.html">Create project</a></div>';
+    }
     return;
   }
   $('cmpProj').innerHTML = projects.map((p) => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join('');
@@ -47,12 +60,6 @@ async function start() {
     await loadTasks(k);
   };
   $('cmpProj').onchange = (e) => show(e.target.value);
-  $('cmpAi').src = 'ai.html?embed=1';
-  document.querySelectorAll('.cmp-tabs button').forEach((b) => {
-    b.onclick = () => {
-      document.querySelectorAll('.cmp-tabs button, .cmp-panel').forEach((el) => el.classList.toggle('on', el.dataset.p === b.dataset.p));
-    };
-  });
   await show(key);
 }
 

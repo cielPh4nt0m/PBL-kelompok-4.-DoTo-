@@ -1,113 +1,104 @@
-# Graph Report - PBL-kelompok-4.-DoTo-  (2026-11-25)
+# Graph Report - PBL-kelompok-4.-DoTo-  (2026-12-02)
 
 ## Corpus Check
-- 104 files · ~522,411 words
+- 93 files · ~380,300 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 922 nodes · 2111 edges · 59 communities (49 shown, 10 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 61 edges (avg confidence: 0.85)
+- 772 nodes · 1751 edges · 48 communities (42 shown, 6 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 51 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `38fe5b53`
+- Built from commit: `93a9aea0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Request
-- public/assets/js/pages/ai.js
-- Uuid
+- board.js
+- ValidationException
 - DoTo
 - schema-postgres.sql
 - package.json
-- h
+- ai.js
 - doto.js
-- Kamus Data Lengkap (Data Dictionary — 12 Tabel)
+- Kamus Data Lengkap (Data Dictionary — 13 Tabel)
 - Database
-- TaskRepository
-- public/assets/js/fe-shell.js
+- SegmentRepository
+- security.js
 - schema.sql
 - ApiTokenRepository
-- ProjectRepository
+- ai-prefs.js
 - server.js
-- AuthContext
-- AGENTS.md
-- CLAUDE.md
-- public/assets/js/pages/calendar.js
-- ProjectMemberService
+- TaskRepository
+- DoTo — Panduan Arsitektur & Konvensi Repo
+- DoTo — Panduan Arsitektur & Konvensi Repo
+- calendar.js
+- SecurityService
 - public/assets/js/theme.js
 - Config
 - UserRepository
-- Response
-- init
-- assets/js/fe-shell.js
-- public/assets/js/notify.js
-- assets/js/notify.js
-- mock-api.js
-- TaskService
-- init
+- i18n.js
+- UserService.php
+- notify.js
+- fe-shell.js
+- initProfilePage
+- startNotifier
+- loadAiPrefs
+- API
 - Desain Database DoTo
 - 2. Unified Modeling Language (UML)
-- assets/js/ai-prefs.js
-- Validator
-- assets/js/pages/ai.js
-- public/assets/js/ai-prefs.js
-- initAiPrefsPage
 - 1. Data Flow Diagram (DFD)
-- routes.php
-- SegmentRepository
-- DoTo – versi interface saja
-- assets/js/theme.js
 - Permintaan ke Backend: AI Preferences (pengaturan, izin, dan riwayat Agen AI)
 - Permintaan ke Backend: pengaturan & pemicu notifikasi
-- Menjalankan di lokal
+- Menjalankan & Pengujian Lokal
 - database.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `Request` - 58 edges
-2. `Database` - 54 edges
-3. `Response` - 51 edges
-4. `Authenticator` - 50 edges
-5. `TaskService` - 39 edges
-6. `UserService` - 38 edges
-7. `Validator` - 37 edges
-8. `h()` - 29 edges
-9. `h()` - 29 edges
-10. `Config` - 26 edges
+1. `Request` - 69 edges
+2. `Database` - 66 edges
+3. `Authenticator` - 62 edges
+4. `Response` - 60 edges
+5. `TaskService` - 41 edges
+6. `Validator` - 40 edges
+7. `UserService` - 39 edges
+8. `UserRepository` - 33 edges
+9. `errorText()` - 30 edges
+10. `h()` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `openSession()` --indirect_call--> `me()`  [INFERRED]
-  public/assets/js/pages/ai.js → assets/js/mock-api.js
-- `openSession()` --indirect_call--> `me()`  [INFERRED]
-  assets/js/pages/ai.js → assets/js/mock-api.js
-- `initAppearancePage()` --calls--> `clone()`  [EXTRACTED]
-  assets/js/fe-shell.js → assets/js/ai-prefs.js
+- `startTwoFactor()` --calls--> `errorText()`  [EXTRACTED]
+  public/assets/js/security.js → public/assets/js/api.js
+- `init()` --indirect_call--> `holdButton()`  [INFERRED]
+  public/assets/js/fe-shell.js → public/assets/js/pages/profile-settings.js
+- `UnauthorizedException` --inherits--> `HttpException`  [EXTRACTED]
+  backend/src/Http/UnauthorizedException.php → backend/src/Http/HttpException.php
 - `checkAiReminders()` --calls--> `loadAiPrefs()`  [EXTRACTED]
-  assets/js/notify.js → assets/js/ai-prefs.js
-- `checkAiReminders()` --calls--> `addLog()`  [EXTRACTED]
-  assets/js/notify.js → assets/js/ai-prefs.js
+  public/assets/js/notify.js → public/assets/js/ai-prefs.js
+- `activityRows()` --calls--> `loadLog()`  [EXTRACTED]
+  public/assets/js/pages/profile-settings.js → public/assets/js/ai-prefs.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (59 total, 10 thin omitted)
+## Communities (48 total, 6 thin omitted)
 
 ### Community 0 - "Request"
-Cohesion: 0.14
-Nodes (5): Authenticator, ProjectMemberController, TokenController, self, Request
+Cohesion: 0.06
+Nodes (19): Authenticator, AiController, AuthController, MeController, ProjectController, ProjectMemberController, SecurityController, SegmentController (+11 more)
 
-### Community 1 - "public/assets/js/pages/ai.js"
-Cohesion: 0.05
-Nodes (93): NOTICE, api, ApiError, apiWithHeaders(), errorText(), request(), formatDate(), h() (+85 more)
+### Community 1 - "board.js"
+Cohesion: 0.09
+Nodes (54): api, ApiError, apiWithHeaders(), errorText(), request(), formatDate(), h(), param() (+46 more)
 
-### Community 2 - "Uuid"
-Cohesion: 0.14
-Nodes (5): ConflictException, HttpException, NotFoundException, Uuid, RuntimeException
+### Community 2 - "ValidationException"
+Cohesion: 0.06
+Nodes (11): ConflictException, HttpException, NotFoundException, ValidationException, PDO, ProjectMemberRepository, PDO, ProjectRepository (+3 more)
 
 ### Community 3 - "DoTo"
 Cohesion: 0.33
-Nodes (6): API, CLI, DoTo, Kebutuhan, MCP server (agent AI), Struktur
+Nodes (6): CLI, DoTo, Fitur Web (`public/`), Kebutuhan, MCP Server (Agent AI), Struktur
 
 ### Community 4 - "schema-postgres.sql"
 Cohesion: 0.29
@@ -117,121 +108,101 @@ Nodes (13): api_tokens, create_project(), create_task(), projects, segments, tas
 Cohesion: 0.12
 Nodes (16): bin, doto-mcp, dependencies, @modelcontextprotocol/sdk, zod, description, engines, node (+8 more)
 
-### Community 6 - "h"
-Cohesion: 0.06
-Nodes (73): api, ApiError, apiWithHeaders(), errorText(), request(), formatDate(), h(), param() (+65 more)
+### Community 6 - "ai.js"
+Cohesion: 0.11
+Nodes (34): NOTICE, actionCard(), activeSegments, agentApi, applyPerms(), askBackendOrFallback(), cellsOf(), content (+26 more)
 
 ### Community 7 - "doto.js"
 Cohesion: 0.16
 Nodes (11): api, COMMANDS, configPath, fail(), help(), main(), PRIORITIES, readConfig() (+3 more)
 
-### Community 8 - "Kamus Data Lengkap (Data Dictionary — 12 Tabel)"
-Cohesion: 0.15
-Nodes (13): 10. `task_archive_queue`, 11. `task_assignment_history`, 12. `schema_migrations` *(dibuat otomatis oleh `migrate.php`)*, 1. `users`, 2. `api_tokens`, 3. `notification_preferences`, 4. `projects`, 5. `project_members` (+5 more)
+### Community 8 - "Kamus Data Lengkap (Data Dictionary — 13 Tabel)"
+Cohesion: 0.14
+Nodes (14): 10. `task_archive_queue`, 11. `task_assignment_history`, 12. `security_audit_logs`, 13. `schema_migrations` *(dibuat otomatis oleh `migrate.php`)*, 1. `users`, 2. `api_tokens`, 3. `notification_preferences`, 4. `projects` (+6 more)
 
 ### Community 9 - "Database"
-Cohesion: 0.13
-Nodes (4): Database, PDO, PDO, UserService
+Cohesion: 0.11
+Nodes (5): Database, PDO, PDO, PDO, Uuid
 
-### Community 11 - "public/assets/js/fe-shell.js"
-Cohesion: 0.10
-Nodes (24): activeProject, allProjects, COLORS, diffDays(), DotoTasks, ensureProjectAndTasks(), fmtDate(), loadMine() (+16 more)
+### Community 11 - "security.js"
+Cohesion: 0.15
+Nodes (21): buildAccountZip(), clearLocalData(), detectDevice(), initSecurityPage(), doDelete(), doDownload(), doLogoutAll(), onSubmit() (+13 more)
 
 ### Community 12 - "schema.sql"
-Cohesion: 0.35
-Nodes (15): api_tokens, notification_preferences, project_members, projects, segments, task_archive_queue, task_assignment_history, task_history (+7 more)
+Cohesion: 0.32
+Nodes (16): api_tokens, notification_preferences, project_members, projects, security_audit_logs, segments, task_archive_queue, task_assignment_history (+8 more)
+
+### Community 14 - "ai-prefs.js"
+Cohesion: 0.20
+Nodes (20): addLog(), B_ENUMS, buildAutoMessages(), clearLog(), composeAuto(), dueEnd(), ENUMS, fmtDue() (+12 more)
 
 ### Community 15 - "server.js"
 Cohesion: 0.25
 Nodes (5): api, apiUrl, priority, server, status
 
-### Community 16 - "AuthContext"
-Cohesion: 0.10
-Nodes (7): AuthContext, PDO, TaskHistoryRepository, PDO, TaskTagRepository, PDO, Enums
+### Community 16 - "TaskRepository"
+Cohesion: 0.08
+Nodes (9): AuthContext, PDO, TaskHistoryRepository, PDO, TaskRepository, PDO, TaskTagRepository, PDO (+1 more)
 
-### Community 19 - "public/assets/js/pages/calendar.js"
-Cohesion: 0.17
-Nodes (19): colorOf(), COLORS, diffDays(), esc(), fmtDate(), load(), parseDate(), plusDays() (+11 more)
+### Community 17 - "DoTo — Panduan Arsitektur & Konvensi Repo"
+Cohesion: 0.25
+Nodes (7): Catatan Branch `origin/FE`, DoTo — Panduan Arsitektur & Konvensi Repo, graphify, Peta Modul Backend (`backend/src/`), Peta Modul Frontend (`public/assets/js/`), Rujukan & Verifikasi, Stack & Web Root
 
-### Community 20 - "ProjectMemberService"
-Cohesion: 0.21
-Nodes (3): PDO, ProjectMemberRepository, ProjectMemberService
+### Community 18 - "DoTo — Panduan Arsitektur & Konvensi Repo"
+Cohesion: 0.25
+Nodes (7): Catatan Branch `origin/FE`, DoTo — Panduan Arsitektur & Konvensi Repo, graphify, Peta Modul Backend (`backend/src/`), Peta Modul Frontend (`public/assets/js/`), Rujukan & Verifikasi, Stack & Web Root
+
+### Community 19 - "calendar.js"
+Cohesion: 0.11
+Nodes (30): META_END, META_MARKER, stripMeta(), unpackMeta(), colorOf(), COLORS, diffDays(), esc() (+22 more)
+
+### Community 20 - "SecurityService"
+Cohesion: 0.12
+Nodes (3): SecurityAuditRepository, SecurityService, Totp
 
 ### Community 21 - "public/assets/js/theme.js"
 Cohesion: 0.39
 Nodes (6): apply(), banner(), missingFiles(), report(), resolve(), sync()
 
-### Community 32 - "UserRepository"
-Cohesion: 0.13
-Nodes (4): UnauthorizedException, PDO, UserRepository, Token
+### Community 33 - "i18n.js"
+Cohesion: 0.20
+Nodes (11): initGoogleAuth(), handleGoogleResponse(), tryInit(), apply(), attrs(), fill(), start(), text() (+3 more)
 
-### Community 33 - "Response"
-Cohesion: 0.14
-Nodes (4): AuthController, MeController, self, Response
+### Community 35 - "notify.js"
+Cohesion: 0.27
+Nodes (10): AI_DEFAULTS, GROUP_OF, GROUPS, isOn(), permission(), savePrefs(), show(), testNotification() (+2 more)
 
-### Community 34 - "init"
-Cohesion: 0.13
-Nodes (20): buildSidebar(), colorOf(), esc(), ini(), init(), renderAccount(), toast(), initAppearancePage() (+12 more)
+### Community 36 - "fe-shell.js"
+Cohesion: 0.10
+Nodes (30): allProjects, buildSidebar(), colorOf(), COLORS, diffDays(), DotoTasks, ensureProjectAndTasks(), esc() (+22 more)
 
-### Community 35 - "assets/js/fe-shell.js"
-Cohesion: 0.09
-Nodes (24): AI_DEFAULTS, activeProject, allProjects, COLORS, diffDays(), DotoTasks, ensureProjectAndTasks(), fmtDate() (+16 more)
+### Community 37 - "initProfilePage"
+Cohesion: 0.39
+Nodes (7): initProfilePage(), available(), buildTeams(), fill(), live(), showVerify(), validate()
 
-### Community 36 - "public/assets/js/notify.js"
-Cohesion: 0.25
-Nodes (20): initNotificationsPage(), emit(), GROUP_OF, isOn(), loadPrefs(), permission(), rd(), savePrefs() (+12 more)
+### Community 38 - "startNotifier"
+Cohesion: 0.41
+Nodes (13): emit(), loadPrefs(), rd(), startNotifier(), checkAiReminders(), checkDeadlines(), classify(), diffTasks() (+5 more)
 
-### Community 37 - "assets/js/notify.js"
-Cohesion: 0.25
-Nodes (19): initNotificationsPage(), emit(), GROUP_OF, isOn(), loadPrefs(), permission(), rd(), savePrefs() (+11 more)
+### Community 39 - "loadAiPrefs"
+Cohesion: 0.29
+Nodes (9): clone(), loadAiPrefs(), sanitize(), saveAiPrefs(), holdButton(), initAiPrefsPage(), activityRows(), render() (+1 more)
 
-### Community 38 - "mock-api.js"
-Cohesion: 0.15
-Nodes (12): actorOf(), E(), hist(), me(), mkProject(), mkSegment(), mkTask(), save() (+4 more)
-
-### Community 39 - "TaskService"
-Cohesion: 0.19
-Nodes (5): ProjectController, SegmentController, ProjectService, SegmentService, TaskService
-
-### Community 40 - "init"
-Cohesion: 0.14
-Nodes (19): buildSidebar(), colorOf(), esc(), ini(), init(), renderAccount(), toast(), initAppearancePage() (+11 more)
+### Community 40 - "API"
+Cohesion: 0.33
+Nodes (6): AI Assistant, API, Konfigurasi & Autentikasi, Profil, Notifikasi, Keamanan, 2FA & Token, Projects, Members & Segments, Tasks
 
 ### Community 41 - "Desain Database DoTo"
 Cohesion: 0.22
-Nodes (9): CDM (Conceptual Data Model), Constraint dan Index (32 Definisi), Daftar Entitas CDM (11 Entitas Bisnis), Desain Database DoTo, Kardinalitas Relasi CDM (15 Relasi), Nilai Enum, PDM (Physical Data Model), Trigger MySQL/MariaDB (+1 more)
+Nodes (9): CDM (Conceptual Data Model), Constraint dan Index (36 Definisi), Daftar Entitas CDM (12 Entitas Bisnis), Desain Database DoTo, Kardinalitas Relasi CDM (16 Relasi), Nilai Enum, PDM (Physical Data Model), Trigger MySQL/MariaDB (+1 more)
 
 ### Community 42 - "2. Unified Modeling Language (UML)"
 Cohesion: 0.29
 Nodes (7): 2.1 Use Case Diagram, 2.2 Activity Diagram 1 — Siklus Hidup Tugas & Trigger Arsip Otomatis, 2.3 Activity Diagram 2 — Chat Asisten AI (Human-in-the-Loop), 2.4 Sequence Diagram 1 — Autentikasi Google OAuth 2.0 & Auto-Join K4, 2.5 Sequence Diagram 2 — Perubahan Status Tugas ke `done` & 3 Trigger MySQL, 2.6 Class Diagram — Arsitektur Berlapis Backend PHP Native (`App\*`), 2. Unified Modeling Language (UML)
 
-### Community 43 - "assets/js/ai-prefs.js"
-Cohesion: 0.17
-Nodes (26): addLog(), B_ENUMS, buildAutoMessages(), clearLog(), clone(), composeAuto(), dueEnd(), ENUMS (+18 more)
-
-### Community 45 - "assets/js/pages/ai.js"
-Cohesion: 0.12
-Nodes (29): keysOf(), myActiveTasks(), NOTICE, actionCard(), activeSegments, agentApi, applyPerms(), content (+21 more)
-
-### Community 46 - "public/assets/js/ai-prefs.js"
-Cohesion: 0.23
-Nodes (14): AI_DEFAULTS, B_ENUMS, buildAutoMessages(), composeAuto(), dueEnd(), ENUMS, fmtDue(), INTRO (+6 more)
-
-### Community 47 - "initAiPrefsPage"
-Cohesion: 0.29
-Nodes (15): addLog(), clearLog(), clone(), loadAiPrefs(), loadLog(), logKey(), rd(), sanitize() (+7 more)
-
 ### Community 48 - "1. Data Flow Diagram (DFD)"
-Cohesion: 0.33
+Cohesion: 0.40
 Nodes (5): 1.1 DFD Level 0 (Diagram Konteks), 1.2 DFD Level 1 (Dekomposisi 6 Proses Utama), 1.3 DFD Level 2 — Proses 3.0 (Pengelolaan Tugas & Integrasi Trigger), 1. Data Flow Diagram (DFD), Desain Sistem DoTo (DFD & UML)
-
-### Community 51 - "DoTo – versi interface saja"
-Cohesion: 0.22
-Nodes (8): Calendar (menggantikan To-do list), Cara membuka, DoTo – versi interface saja, Kembali ke backend asli, Kontrak yang dibutuhkan backend nanti (belum dikerjakan), Login, Reset data, Tidak disertakan
-
-### Community 52 - "assets/js/theme.js"
-Cohesion: 0.39
-Nodes (6): apply(), banner(), missingFiles(), report(), resolve(), sync()
 
 ### Community 53 - "Permintaan ke Backend: AI Preferences (pengaturan, izin, dan riwayat Agen AI)"
 Cohesion: 0.25
@@ -241,29 +212,29 @@ Nodes (7): 1. Preferensi AI per akun (bukan per proyek), 2. Penegakan izin di se
 Cohesion: 0.29
 Nodes (6): 1. Simpan pengaturan per akun, 2. Syarat data agar pengecekan frontend akurat, 3. Pemicu yang belum punya sumber data, 4. Ke depan: push dari server, Permintaan ke Backend: pengaturan & pemicu notifikasi, Pesan siap kirim
 
-### Community 57 - "Menjalankan di lokal"
-Cohesion: 0.40
-Nodes (5): 1. Siapkan database, 2. Konfigurasi dan migrasi, 3. Jalankan server, 4. Archive otomatis (opsional), Menjalankan di lokal
+### Community 57 - "Menjalankan & Pengujian Lokal"
+Cohesion: 0.33
+Nodes (6): 1. Siapkan database, 2. Konfigurasi dan migrasi, 3. Jalankan server pengembangan, 4. Pengujian lokal, 5. Archive otomatis (opsional), Menjalankan & Pengujian Lokal
 
 ## Knowledge Gaps
-- **170 isolated node(s):** `ENUMS`, `B_ENUMS`, `PRI`, `INTRO`, `COLORS` (+165 more)
+- **135 isolated node(s):** `STATUSES`, `PRIORITIES`, `STATUS_LABEL`, `configPath`, `api` (+130 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `me()` connect `mock-api.js` to `public/assets/js/pages/ai.js`, `assets/js/pages/ai.js`?**
-  _High betweenness centrality (0.133) - this node is a cross-community bridge._
-- **Why does `openSession()` connect `public/assets/js/pages/ai.js` to `public/assets/js/ai-prefs.js`, `mock-api.js`, `initAiPrefsPage`?**
-  _High betweenness centrality (0.123) - this node is a cross-community bridge._
-- **Why does `openSession()` connect `assets/js/pages/ai.js` to `assets/js/ai-prefs.js`, `mock-api.js`?**
-  _High betweenness centrality (0.122) - this node is a cross-community bridge._
-- **What connects `ENUMS`, `B_ENUMS`, `PRI` to the rest of the system?**
-  _170 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `Database` connect `Database` to `Request`, `UserService.php`, `ValidationException`, `SegmentRepository`, `ApiTokenRepository`, `TaskRepository`, `SecurityService`, `Config`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `Request` connect `Request` to `UserService.php`, `ValidationException`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `TaskService` connect `Request` to `ValidationException`, `SegmentRepository`, `TaskRepository`, `SecurityService`, `Config`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **What connects `STATUSES`, `PRIORITIES`, `STATUS_LABEL` to the rest of the system?**
+  _135 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Request` be split into smaller, more focused modules?**
-  _Cohesion score 0.14 - nodes in this community are weakly interconnected._
-- **Should `public/assets/js/pages/ai.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.0510989010989011 - nodes in this community are weakly interconnected._
-- **Should `Uuid` be split into smaller, more focused modules?**
-  _Cohesion score 0.1368421052631579 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0568234746157429 - nodes in this community are weakly interconnected._
+- **Should `board.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.09216589861751152 - nodes in this community are weakly interconnected._
+- **Should `ValidationException` be split into smaller, more focused modules?**
+  _Cohesion score 0.058673469387755105 - nodes in this community are weakly interconnected._

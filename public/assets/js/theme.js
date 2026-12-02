@@ -161,3 +161,17 @@
     }, 2500);
   });
 })();
+
+// Terjemahan antarmuka (Indonesia/English) mengikuti pilihan di Settings > Language. Dimuat sinkron agar teks tidak berkedip.
+(function () {
+  var s = document.currentScript;
+  if (!s || !s.src) return;
+  var url = s.src.replace(/theme\.js(\?.*)?$/, 'i18n.js');
+  if (document.readyState === 'loading') {
+    document.write('<script src="' + url + '"><\/script>');
+  } else {
+    var el = document.createElement('script');
+    el.src = url;
+    document.head.appendChild(el);
+  }
+})();

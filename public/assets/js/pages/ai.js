@@ -36,18 +36,13 @@ const lang = () => { try { return localStorage.getItem('doto-lang') === 'en' ? '
 
 async function ensureActiveProject() {
   projects = await api.get('/projects');
-  if (projects.length === 0) {
-    try {
-      const created = await api.post('/projects', { key: 'K4', name: 'Kelompok 4 PBL' });
-      projects = [created];
-    } catch {
-      projects = [];
-    }
-  }
   if (projects.length > 0) {
     const preferred = projects.find((p) => p.key === activeProjectKey) || projects.find((p) => p.key === 'K4') || projects[0];
     activeProjectKey = preferred.key;
     await loadSegmentsForActiveProject();
+  } else {
+    activeProjectKey = '';
+    activeSegments = ['To Do'];
   }
 }
 
@@ -165,6 +160,9 @@ async function generateReply(text) {
 
   // 5. Ringkas Board (ringkas, summary, summarize, rekap, status board, minggu ini)
   if (/\b(ringkas|summar|rekap|status board|minggu ini|overview)\b/i.test(lower)) {
+    if (!activeProjectKey) {
+      return { content: 'Belum ada proyek. Buat proyek terlebih dahulu di halaman Projects sebelum meringkas board.' };
+    }
     const board = await api.get(`/projects/${encodeURIComponent(activeProjectKey)}/board`);
     const allTasks = board.segments.flatMap((s) => s.tasks || []);
     const byStatus = { idea: 0, todo: 0, in_progress: 0, needs_review: 0, done: 0 };
@@ -204,6 +202,9 @@ async function generateReply(text) {
 
   // 6. Task Macet / Belum Ada Progress (macet, stuck, progress, belum selesai, lama)
   if (/\b(macet|stuck|progress|progres|belum selesai|lama|tertunda|stagnan)\b/i.test(lower)) {
+    if (!activeProjectKey) {
+      return { content: 'Belum ada proyek. Buat proyek terlebih dahulu di halaman Projects sebelum memeriksa task.' };
+    }
     const board = await api.get(`/projects/${encodeURIComponent(activeProjectKey)}/board`);
     const openTasks = board.segments
       .flatMap((s) => s.tasks || [])
@@ -275,6 +276,9 @@ async function generateReply(text) {
 
   // 1. Buat Task (buat, tambah, create, add, new task)
   if (/\b(buat|buatkan|tambah|tambahkan|create|add|new task|bikin)\b/i.test(lower)) {
+    if (!activeProjectKey) {
+      return { content: 'Belum ada proyek. Buat proyek terlebih dahulu di halaman Projects sebelum membuat task baru.' };
+    }
     const priority = detectPriority(text) || 'medium';
     const status = detectStatus(text) || 'todo';
     const assigneeEmail = extractEmail(text);
@@ -323,6 +327,12 @@ async function generateReply(text) {
           { label: 'Assignee', value: assigneeEmail || '(current user)' },
         ],
       },
+    };
+  }
+
+  if (!activeProjectKey) {
+    return {
+      content: 'Belum ada proyek aktif. Silakan buat proyek terlebih dahulu di halaman Projects sebelum mengelola tugas dengan Asisten AI.',
     };
   }
 
@@ -558,6 +568,52 @@ function actionCard(action) {
                 h('button', { class: 'btn btn-outline', type: 'button', onclick: () => resolve(action, 'rejected') }, 'Reject'))));
 }
 
+const cellsOf = (line) => {
+  const t = line.trim();
+  const raw = t.includes('|') ? t.replace(/^\|/, '').replace(/\|$/, '').split('|') : t.split('\t');
+  return raw.map((c) => c.trim());
+};
+const isRule = (cells) => cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+const looksRow = (line) => (line.includes('|') && line.split('|').length >= 3) || (line.includes('\t') && line.split('\t').length >= 2);
+
+function splitContent(text) {
+  const lines = String(text ?? '').split('\n');
+  const out = [];
+  let buf = [];
+  const flush = () => { if (buf.length) { out.push({ text: buf.join('\n') }); buf = []; } };
+  for (let i = 0; i < lines.length; ) {
+    if (looksRow(lines[i])) {
+      let j = i;
+      while (j < lines.length && looksRow(lines[j])) j++;
+      const block = lines.slice(i, j).map(cellsOf);
+      const rows = block.filter((r) => !isRule(r));
+      if (rows.length >= 2) {
+        flush();
+        const head = block.length > 1 && isRule(block[1]) ? rows.shift() : null;
+        out.push({ table: { head, rows } });
+        i = j;
+        continue;
+      }
+    }
+    buf.push(lines[i]);
+    i++;
+  }
+  flush();
+  return out.length ? out : [{ text: '' }];
+}
+
+function tableBlock({ head, rows }) {
+  const cols = Math.max(head ? head.length : 0, ...rows.map((r) => r.length));
+  const isNum = (c) => /^[-+]?[\d.,]+%?$/.test(c);
+  const numCol = Array.from({ length: cols }, (_, c) => rows.length > 0 && rows.every((r) => !r[c] || isNum(r[c])));
+  const cell = (tag, v, c) => h(tag, { class: numCol[c] ? 'num' : null }, v ?? '');
+  const pad = (r) => Array.from({ length: cols }, (_, c) => r[c] ?? '');
+  return h('div', { class: 'ai-table', 'data-no-i18n': '1' },
+    h('table', {},
+      head ? h('thead', {}, h('tr', {}, pad(head).map((v, c) => cell('th', v, c)))) : null,
+      h('tbody', {}, rows.map((r) => h('tr', {}, pad(r).map((v, c) => cell('td', v, c)))))));
+}
+
 function messageBubble(m) {
   const cls = `msg ${m.role}${m.role === 'assistant' ? ' g2' : ''}${m.isThinking ? ' thinking' : ''}`;
   if (m.isError) {
@@ -571,13 +627,15 @@ function messageBubble(m) {
         ? (m.provider ? `AI · ${m.provider}` : 'AI · Live')
         : 'Fallback · Rule-Based')
     : '';
-  return h('div', { class: cls },
+  const parts = splitContent(m.content);
+  const hasTable = parts.some((x) => x.table);
+  return h('div', { class: cls + (hasTable ? ' wide' : '') },
     modeLabel
       ? h('div', { class: 'ai-meta' },
           h('span', { class: `ai-mode-badge${m.mode === 'llm' ? '' : ' fallback'}` }, modeLabel),
           m.diagnostic ? h('span', { class: 'ai-diag' }, m.diagnostic) : null)
       : null,
-    h('p', { style: 'white-space:pre-wrap' }, m.content),
+    parts.map((x) => (x.table ? tableBlock(x.table) : h('p', { style: 'white-space:pre-wrap', 'data-no-i18n': '1' }, x.text))),
     actions.map((a) => actionCard(a)));
 }
 
@@ -596,6 +654,15 @@ function mapBackendProposal(p) {
 }
 
 async function askBackendOrFallback(text) {
+  if (!activeProjectKey) {
+    const fb = await generateReply(text);
+    return {
+      ...fb,
+      proposedActions: fb.proposedAction ? [fb.proposedAction] : [],
+      mode: 'fallback',
+      diagnostic: 'Belum ada proyek',
+    };
+  }
   let backendErr = '';
   try {
     const history = messages
@@ -662,7 +729,9 @@ async function send(text) {
 function render() {
   const input = h('input', {
     value: draft,
-    placeholder: `Ask the AI for ${activeProjectKey}… (e.g. ringkas board minggu ini / buat task baru)`,
+    placeholder: activeProjectKey
+      ? `Ask the AI for ${activeProjectKey}… (e.g. ringkas board minggu ini / buat task baru)`
+      : 'Ask the AI… (buat proyek terlebih dahulu di Projects untuk kelola tugas)',
     'aria-label': 'Message',
     oninput: (e) => { draft = e.target.value; },
   });
@@ -694,7 +763,10 @@ function render() {
     h('section', { class: 'panel g1' },
       h('div', { class: 'chips' }, PROMPT_CHIPS.map((c) =>
         h('button', { class: 'prompt-chip g2', type: 'button', onclick: () => { draft = c.prompt; render(); } }, c.label))),
-      h('div', { class: 'chat', 'aria-live': 'polite' }, messages.map(messageBubble)),
+      h('div', { class: 'chat', 'aria-live': 'polite' },
+        messages.length
+          ? messages.map(messageBubble)
+          : h('p', { class: 'cal-empty ai-empty' }, 'Belum ada percakapan. Pilih salah satu chip di atas atau ketik perintah untuk mulai.')),
       h('form', { onsubmit: (e) => { e.preventDefault(); send(input.value); } },
         h('div', { class: 'row-form' }, input, h('button', { class: 'btn btn-primary btn-inline', type: 'submit' }, 'Send'))),
       messages.length

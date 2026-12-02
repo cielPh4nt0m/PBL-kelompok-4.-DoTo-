@@ -47,8 +47,8 @@ final class MeController
 
         if (array_key_exists('username', $body)) {
             $username = strtolower(trim(Validator::requireString($body, 'username')));
-            if (!preg_match('/^[a-z0-9._]{3,15}$/', $username)) {
-                throw new ValidationException('Invalid request', ['username' => 'must match ^[a-z0-9._]{3,15}$']);
+            if (!preg_match('/^[a-z0-9._]{3,32}$/', $username)) {
+                throw new ValidationException('Invalid request', ['username' => 'must match ^[a-z0-9._]{3,32}$']);
             }
             $input['username'] = $username;
         }
@@ -89,7 +89,11 @@ final class MeController
             $input['avatarUrl'] = $avatarUrl;
         }
 
-        $user = UserService::updateProfile($auth->user['id'], $input);
+        if (array_key_exists('visibility', $body)) {
+            $input['visibility'] = Validator::requireEnum($body, 'visibility', ['team', 'public', 'private']);
+        }
+
+        $user = UserService::updateProfile($auth->user['id'], $input, Authenticator::clientIp($req));
         return Response::json(self::toMeDTO($user));
     }
 
@@ -107,8 +111,16 @@ final class MeController
 
         $currentPassword = isset($body['currentPassword']) && is_string($body['currentPassword']) ? $body['currentPassword'] : null;
         $newPassword = Validator::requireString($body, 'newPassword', 6);
+        $isReset = isset($body['reset']) && $body['reset'] === true;
 
-        UserService::changePassword($auth->user['id'], $currentPassword, $newPassword);
+        $newVersion = UserService::changePassword(
+            $auth->user['id'],
+            $currentPassword,
+            $newPassword,
+            $isReset,
+            Authenticator::clientIp($req)
+        );
+        Authenticator::refreshSessionVersion($req, $newVersion);
         return Response::json(['ok' => true]);
     }
 
@@ -143,6 +155,9 @@ final class MeController
             'emailVerified' => (bool) ($user['email_verified'] ?? false),
             'avatarUrl' => $user['avatar_data'] ?? null,
             'hasPassword' => ($user['password_hash'] !== null && $user['password_hash'] !== ''),
+            'twoFactorEnabled' => (bool) ($user['two_factor_enabled'] ?? false),
+            'visibility' => $user['visibility'] ?? 'team',
+            'authProvider' => (!empty($user['google_sub']) && empty($user['password_hash'])) ? 'google' : 'password',
         ];
     }
 }

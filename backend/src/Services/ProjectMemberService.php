@@ -18,15 +18,22 @@ final class ProjectMemberService
         return ProjectMemberRepository::isMember(Database::connection(), $projectId, $userId);
     }
 
-    public static function list(array $project): array
+    public static function list(array $project, ?string $viewerUserId = null): array
     {
-        return array_map(static fn (array $row) => [
-            'id' => $row['id'],
-            'username' => $row['username'],
-            'email' => $row['email'],
-            'name' => $row['name'],
-            'joinedAt' => (int) $row['joined_at'],
-        ], ProjectMemberRepository::listByProject(Database::connection(), $project['id']));
+        return array_map(static function (array $row) use ($viewerUserId): array {
+            $visibility = $row['visibility'] ?? 'team';
+            $hidePrivate = ($visibility === 'private' && $row['id'] !== $viewerUserId);
+            return [
+                'id' => $row['id'],
+                'username' => $row['username'],
+                'email' => $hidePrivate ? null : $row['email'],
+                'name' => $row['name'],
+                'role' => $hidePrivate ? null : ($row['role'] ?? null),
+                'bio' => $hidePrivate ? null : ($row['bio'] ?? null),
+                'visibility' => $visibility,
+                'joinedAt' => (int) $row['joined_at'],
+            ];
+        }, ProjectMemberRepository::listByProject(Database::connection(), $project['id']));
     }
 
     public static function add(array $project, string $email, string $actorId): array

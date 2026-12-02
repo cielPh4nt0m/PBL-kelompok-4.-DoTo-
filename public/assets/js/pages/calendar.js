@@ -31,14 +31,16 @@ const plusDays = (n) => {
 const diffDays = (s) => Math.round((parseDate(s) - T0) / 864e5);
 
 function start() {
-  const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-  const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const L = window.DotoLang || {};
+  const MONTHS = L.months || ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const DOW = L.dow || ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const DAYS = L.days || ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const norm = (s) => String(s ?? '').trim().toLowerCase();
   const isLate = (t) => t.status !== 'done' && diffDays(t.due) < 0;
   const rel = (t) => {
     const d = diffDays(t.due);
-    return d < 0 ? `Terlambat ${-d} hari` : d === 0 ? 'Hari ini' : `${d} hari lagi`;
+    const tt = L.t || ((x) => x);
+    return d < 0 ? tt(`Terlambat ${-d} hari`) : d === 0 ? tt('Hari ini') : tt(`${d} hari lagi`);
   };
   const longDate = (s) => {
     const d = parseDate(s);
@@ -82,9 +84,9 @@ function start() {
 
   function drawUpcoming() {
     // belum Done, terurut dari tenggat terdekat; yang terlambat otomatis paling atas
-    const list = dated().filter((t) => t.status !== 'done').sort((a, b) => parseDate(a.due) - parseDate(b.due)).slice(0, 5);
+    const list = dated().filter((t) => t.status !== 'done').sort((a, b) => parseDate(a.due) - parseDate(b.due));
     $('calUpcoming').innerHTML = list.length
-      ? list.map((t) => `<button class="up ${cls(t)}" data-date="${t.due}" data-id="${esc(t.id)}"><b>${esc(t.t)}</b><span>${rel(t)} · ${esc(t.to)}</span></button>`).join('')
+      ? `<p class="cal-count">${list.length} tugas</p>` + list.map((t) => `<button class="up ${cls(t)}" data-date="${t.due}" data-id="${esc(t.id)}"><b>${esc(t.t)}</b><span>${rel(t)} · ${esc(t.to)}</span></button>`).join('')
       : '<p class="cal-empty">Tidak ada jadwal mendekat.</p>';
   }
 
@@ -94,6 +96,13 @@ function start() {
       ...projectMembers.map((m) => ({ n: m.name || m.username, keys: [norm(m.name), norm(m.username)].filter(Boolean) })),
       { n: 'Dosen Pembina', keys: ['dosen pembina'] },
     ];
+    const known = new Set(chips.flatMap((c) => c.keys || []).concat('semua tim', ''));
+    const extra = new Map();
+    tasks.forEach((t) => {
+      const k = norm(t.to);
+      if (!known.has(k) && !extra.has(k)) extra.set(k, t.to);
+    });
+    extra.forEach((label, k) => chips.push({ n: label, keys: [k] }));
     $('calMembers').innerHTML = chips
       .map((c, i) => {
         const on = c.keys === null ? who === null : who !== null && who.join() === c.keys.join();
@@ -207,7 +216,11 @@ async function load() {
   const projects = await api.get('/projects');
   const proj = projects.find((p) => p.key.toUpperCase() === wanted) || projects.find((p) => p.key === 'K4') || projects[0];
   if (!proj) {
-    $('calGrid').textContent = 'Belum ada proyek.';
+    if ($('calSide')) $('calSide').hidden = true;
+    const head = document.querySelector('.cal-head');
+    if (head) head.hidden = true;
+    if ($('calDow')) $('calDow').hidden = true;
+    $('calGrid').innerHTML = '<div class="cal-empty" style="grid-column:1/-1;padding:24px;text-align:center"><p style="margin:0 0 12px">Belum ada proyek. Buat proyek pertama →</p><a class="btn btn-primary btn-inline" href="projects.html">Create project</a></div>';
     return;
   }
   const pk = encodeURIComponent(proj.key);

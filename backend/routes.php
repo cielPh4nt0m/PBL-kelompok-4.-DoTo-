@@ -7,6 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\MeController;
 use App\Controllers\ProjectController;
 use App\Controllers\ProjectMemberController;
+use App\Controllers\SecurityController;
 use App\Controllers\SegmentController;
 use App\Controllers\TaskController;
 use App\Controllers\TokenController;
@@ -19,6 +20,7 @@ return function (Router $router): void {
     $router->add('POST', '/api/auth/login', [AuthController::class, 'login']);
     $router->add('POST', '/api/auth/google', [AuthController::class, 'google']);
     $router->add('POST', '/api/auth/logout', [AuthController::class, 'logout']);
+    $router->add('POST', '/api/auth/logout-all', [SecurityController::class, 'logoutAll']);
 
     $router->add('GET', '/api/users/check', [MeController::class, 'check']);
 
@@ -26,6 +28,12 @@ return function (Router $router): void {
     $router->add('PATCH', '/api/me', [MeController::class, 'update']);
     $router->add('POST', '/api/me/email/verify', [MeController::class, 'verifyEmail']);
     $router->add('POST', '/api/me/password', [MeController::class, 'changePassword']);
+    $router->add('POST', '/api/me/password-reset', [SecurityController::class, 'requestPasswordReset']);
+    $router->add('POST', '/api/me/2fa/setup', [SecurityController::class, 'setupTwoFactor']);
+    $router->add('POST', '/api/me/2fa/enable', [SecurityController::class, 'enableTwoFactor']);
+    $router->add('POST', '/api/me/2fa/disable', [SecurityController::class, 'disableTwoFactor']);
+    $router->add('GET', '/api/me/export', [SecurityController::class, 'exportAccount']);
+    $router->add('POST', '/api/me/delete', [SecurityController::class, 'deleteAccount']);
     $router->add('GET', '/api/me/notification-preferences', [MeController::class, 'getNotificationPreferences']);
     $router->add('PUT', '/api/me/notification-preferences', [MeController::class, 'saveNotificationPreferences']);
 

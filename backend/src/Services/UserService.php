@@ -7,7 +7,10 @@ namespace App\Services;
 use App\Database;
 use App\Http\ConflictException;
 use App\Http\NotFoundException;
+use App\Http\UnauthorizedException;
+use App\Http\ValidationException;
 use App\Repositories\ApiTokenRepository;
+use App\Repositories\SecurityAuditRepository;
 use App\Repositories\UserRepository;
 use App\Support\Token;
 use App\Support\Uuid;
@@ -57,7 +60,7 @@ final class UserService
             ? UserRepository::findByEmail($pdo, $login)
             : UserRepository::findByUsername($pdo, $login);
 
-        if ($user === null || $user['password_hash'] === null) {
+        if ($user === null || ($user['deleted_at'] ?? null) !== null || $user['password_hash'] === null) {
             return null;
         }
 
@@ -121,7 +124,7 @@ final class UserService
         return ['available' => true];
     }
 
-    public static function updateProfile(string $userId, array $input): array
+    public static function updateProfile(string $userId, array $input, ?string $ip = null): array
     {
         $pdo = Database::connection();
         $user = UserRepository::findById($pdo, $userId);
@@ -130,6 +133,7 @@ final class UserService
         }
 
         $columns = [];
+        $visibilityChangedTo = null;
 
         if (array_key_exists('username', $input) && $input['username'] !== $user['username']) {
             $existing = UserRepository::findByUsername($pdo, $input['username']);
@@ -168,8 +172,16 @@ final class UserService
             $columns['avatar_data'] = $input['avatarUrl'];
         }
 
+        if (array_key_exists('visibility', $input) && $input['visibility'] !== ($user['visibility'] ?? 'team')) {
+            $columns['visibility'] = $input['visibility'];
+            $visibilityChangedTo = $input['visibility'];
+        }
+
         if ($columns !== []) {
             UserRepository::updateFields($pdo, $userId, $columns);
+            if ($visibilityChangedTo !== null) {
+                SecurityAuditRepository::record($pdo, $userId, 'visibility_change', 'ok', $visibilityChangedTo, $ip);
+            }
             $user = UserRepository::findById($pdo, $userId);
         }
 
@@ -187,27 +199,43 @@ final class UserService
         return $user;
     }
 
-    public static function changePassword(string $userId, ?string $currentPassword, string $newPassword): void
-    {
+    public static function changePassword(
+        string $userId,
+        ?string $currentPassword,
+        string $newPassword,
+        bool $isReset = false,
+        ?string $ip = null
+    ): int {
         $pdo = Database::connection();
         $user = UserRepository::findById($pdo, $userId);
-        if ($user === null) {
+        if ($user === null || ($user['deleted_at'] ?? null) !== null) {
             throw new NotFoundException('User not found');
         }
 
         $hasPassword = ($user['password_hash'] !== null && $user['password_hash'] !== '');
-        if ($hasPassword) {
-            if ($currentPassword === null || $currentPassword === '' || !password_verify($currentPassword, $user['password_hash'])) {
-                throw new \App\Http\UnauthorizedException('Password lama tidak sesuai');
+        if ($hasPassword && !$isReset) {
+            if ($currentPassword === null || $currentPassword === '') {
+                throw new ValidationException('currentPassword is required', ['currentPassword' => 'required']);
+            }
+            if (!password_verify($currentPassword, $user['password_hash'])) {
+                throw new UnauthorizedException('Current password is incorrect');
             }
         }
 
         if (mb_strlen($newPassword) < 6) {
-            throw new \App\Http\ValidationException('Password minimal 6 karakter');
+            throw new ValidationException('Password minimal 6 karakter');
+        }
+
+        if ($hasPassword && password_verify($newPassword, $user['password_hash'])) {
+            throw new ValidationException('New password must be different from current password');
         }
 
         $hash = password_hash($newPassword, PASSWORD_BCRYPT);
         UserRepository::updateFields($pdo, $userId, ['password_hash' => $hash]);
+        $newVersion = UserRepository::incrementSessionVersion($pdo, $userId);
+        SecurityAuditRepository::record($pdo, $userId, 'password_change', 'ok', $isReset ? 'reset' : null, $ip);
+
+        return $newVersion;
     }
 
     public static function getNotificationPreferences(string $userId): array

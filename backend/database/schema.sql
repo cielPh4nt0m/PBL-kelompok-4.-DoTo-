@@ -13,6 +13,13 @@ CREATE TABLE IF NOT EXISTS users (
     email_verified TINYINT(1) NOT NULL DEFAULT 0,
     avatar_data MEDIUMTEXT NULL,
     google_sub VARCHAR(128) NULL,
+    visibility VARCHAR(16) NOT NULL DEFAULT 'team',
+    two_factor_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    two_factor_secret VARCHAR(64) NULL,
+    two_factor_pending_secret VARCHAR(64) NULL,
+    two_factor_backup_codes TEXT NULL,
+    session_version INT NOT NULL DEFAULT 1,
+    deleted_at BIGINT NULL,
     created_at BIGINT NOT NULL,
     UNIQUE KEY users_username_unique (username),
     UNIQUE KEY users_email_unique (email),
@@ -144,6 +151,18 @@ CREATE TABLE IF NOT EXISTS notification_preferences (
     prefs JSON NOT NULL,
     updated_at BIGINT NOT NULL,
     CONSTRAINT fk_notif_prefs_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS security_audit_logs (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    user_id CHAR(36) NULL,
+    action VARCHAR(64) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    detail VARCHAR(255) NULL,
+    ip_address VARCHAR(64) NULL,
+    created_at BIGINT NOT NULL,
+    KEY security_audit_user_idx (user_id, created_at),
+    CONSTRAINT security_audit_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- View. Dibuat ulang setiap migrasi (CREATE OR REPLACE), jadi aman dijalankan berulang.

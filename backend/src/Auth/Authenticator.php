@@ -25,6 +25,7 @@ final class Authenticator
     public static function resolveUser(Request $req): AuthContext
     {
         $bearer = self::extractBearer($req);
+        $session = null;
 
         if ($bearer !== null) {
             $pdo = Database::connection();
@@ -35,16 +36,22 @@ final class Authenticator
             ApiTokenRepository::touchLastUsed($pdo, $record['id'], Database::nowMs());
             $userId = $record['user_id'];
         } else {
-            $userId = self::sessionUserId($req);
-            if ($userId === null) {
+            $session = self::sessionData($req);
+            if ($session === null) {
                 throw new UnauthorizedException('Missing credentials');
             }
+            $userId = $session['userId'];
             $pdo = Database::connection();
         }
 
         $user = UserRepository::findById($pdo, $userId);
-        if ($user === null) {
+        if ($user === null || ($user['deleted_at'] ?? null) !== null) {
             throw new UnauthorizedException('Invalid credentials');
+        }
+
+        if ($session !== null && (int) ($user['session_version'] ?? 1) !== $session['sessionVersion']) {
+            self::logOut($req);
+            throw new UnauthorizedException('Session expired');
         }
 
         $channel = self::extractChannel($req);
@@ -79,11 +86,28 @@ final class Authenticator
         session_start();
     }
 
-    public static function logIn(string $userId): void
+    public static function logIn(string $userId, int $sessionVersion = 1): void
     {
         self::startSession();
         session_regenerate_id(true);
         $_SESSION['user_id'] = $userId;
+        $_SESSION['session_version'] = $sessionVersion;
+    }
+
+    public static function logInUser(array $user): void
+    {
+        self::logIn($user['id'], (int) ($user['session_version'] ?? 1));
+    }
+
+    public static function refreshSessionVersion(Request $req, int $sessionVersion): void
+    {
+        if ($req->cookie(self::SESSION_COOKIE) === null) {
+            return;
+        }
+
+        self::startSession();
+        $_SESSION['session_version'] = $sessionVersion;
+        session_write_close();
     }
 
     public static function logOut(Request $req): void
@@ -104,7 +128,29 @@ final class Authenticator
         ]);
     }
 
-    private static function sessionUserId(Request $req): ?string
+    public static function clientIp(Request $req): ?string
+    {
+        $xff = $req->header('X-Forwarded-For');
+        if ($xff !== null && trim($xff) !== '') {
+            $first = trim(explode(',', $xff)[0]);
+            if ($first !== '') {
+                return $first;
+            }
+        }
+
+        $remote = $_SERVER['REMOTE_ADDR'] ?? null;
+        if (is_string($remote)) {
+            $trimmed = trim($remote);
+            return $trimmed !== '' ? $trimmed : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{userId:string,sessionVersion:int}|null
+     */
+    private static function sessionData(Request $req): ?array
     {
         // Jangan buat sesi baru untuk request yang memang belum punya cookie.
         if ($req->cookie(self::SESSION_COOKIE) === null) {
@@ -113,10 +159,18 @@ final class Authenticator
 
         self::startSession();
         $userId = $_SESSION['user_id'] ?? null;
+        $sessionVersion = $_SESSION['session_version'] ?? 1;
         // Sesi hanya dibaca: lepas lock file sesi agar request paralel tidak antre.
         session_write_close();
 
-        return is_string($userId) ? $userId : null;
+        if (!is_string($userId)) {
+            return null;
+        }
+
+        return [
+            'userId' => $userId,
+            'sessionVersion' => is_numeric($sessionVersion) ? (int) $sessionVersion : 1,
+        ];
     }
 
     private static function extractBearer(Request $req): ?string

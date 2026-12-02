@@ -50,6 +50,13 @@ if ($tableExists($pdo, 'users')) {
     $ensureColumn($pdo, 'users', 'email_verified', 'TINYINT(1) NOT NULL DEFAULT 0');
     $ensureColumn($pdo, 'users', 'avatar_data', 'MEDIUMTEXT NULL');
     $ensureColumn($pdo, 'users', 'google_sub', 'VARCHAR(128) NULL');
+    $ensureColumn($pdo, 'users', 'visibility', "VARCHAR(16) NOT NULL DEFAULT 'team'");
+    $ensureColumn($pdo, 'users', 'two_factor_enabled', 'TINYINT(1) NOT NULL DEFAULT 0');
+    $ensureColumn($pdo, 'users', 'two_factor_secret', 'VARCHAR(64) NULL');
+    $ensureColumn($pdo, 'users', 'two_factor_pending_secret', 'VARCHAR(64) NULL');
+    $ensureColumn($pdo, 'users', 'two_factor_backup_codes', 'TEXT NULL');
+    $ensureColumn($pdo, 'users', 'session_version', 'INT NOT NULL DEFAULT 1');
+    $ensureColumn($pdo, 'users', 'deleted_at', 'BIGINT NULL');
 
     $googleIdx = $pdo->query(
         "SELECT COUNT(*) FROM information_schema.STATISTICS

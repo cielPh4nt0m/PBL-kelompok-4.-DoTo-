@@ -38,6 +38,12 @@
       <p class="error" id="ep"></p>
     </div>
 
+    <div class="field" id="tf" style="display:none">
+      <label for="c">Authentication code</label>
+      <input id="c" inputmode="text" autocomplete="one-time-code" maxlength="11" placeholder="6 digit atau kode cadangan" data-no-i18n="1" aria-describedby="ec">
+      <p class="error" id="ec"></p>
+    </div>
+
     <a class="forgot" href="#" id="fg">Forgot Password?</a>
     <button class="btn btn-primary" id="go" type="submit">Get Started</button>
     <p class="switch">Don't have an account? <a href="register.html">Register</a></p>
@@ -51,114 +57,87 @@
   </form>
 </main>
 
-<script>
-const $ = id => document.getElementById(id), u = $('u'), p = $('p'), st = $('st');
-function bad(el, msg, out) { el.setAttribute('aria-invalid', !!msg); $(out).textContent = msg || ''; }
+<script type="module">
+import { setFieldError, bindHoldPassword, initGoogleAuth, redirectIfAuthenticated } from './assets/js/auth-page.js';
 
-const eye = $('eye');
-eye.setAttribute('aria-label', 'Hold to show password');
-eye.style.userSelect = 'none'; eye.style.webkitUserSelect = 'none'; eye.style.touchAction = 'none';
-const reveal = on => { p.type = on ? 'text' : 'password'; eye.setAttribute('aria-pressed', on); };
-eye.addEventListener('pointerdown', ev => { ev.preventDefault(); reveal(true); });
-['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(t => eye.addEventListener(t, () => reveal(false)));
-eye.addEventListener('keydown', ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); reveal(true); } });
-eye.addEventListener('keyup', ev => { if (ev.key === ' ' || ev.key === 'Enter') reveal(false); });
-eye.addEventListener('contextmenu', ev => ev.preventDefault());
+const $ = (id) => document.getElementById(id);
+const u = $('u');
+const p = $('p');
+const c = $('c');
+const tf = $('tf');
+const st = $('st');
+const go = $('go');
 
-$('f').onsubmit = e => {
-  e.preventDefault(); st.textContent = '';
+bindHoldPassword(p, $('eye'));
+redirectIfAuthenticated();
+
+const resetTwoFactor = () => {
+  if (tf.style.display !== 'none') {
+    tf.style.display = 'none';
+    c.value = '';
+    setFieldError(c, '', 'ec');
+    go.textContent = 'Get Started';
+  }
+};
+u.addEventListener('input', resetTwoFactor);
+p.addEventListener('input', resetTwoFactor);
+
+$('f').onsubmit = (e) => {
+  e.preventDefault();
+  st.textContent = '';
   const a = u.value.trim() ? '' : 'Enter your username or email.';
   const b = p.value.length < 6 ? 'Password must be at least 6 characters.' : '';
-  bad(u, a, 'eu'); bad(p, b, 'ep');
-  if (a || b) { (a ? u : p).focus(); return; }
-  const go = $('go'); go.disabled = true; go.textContent = 'Signing in…';
+  setFieldError(u, a, 'eu');
+  setFieldError(p, b, 'ep');
+  if (a || b) {
+    (a ? u : p).focus();
+    return;
+  }
+  const twoFactorVisible = tf.style.display !== 'none';
+  go.disabled = true;
+  go.textContent = 'Signing in…';
   fetch('api/auth/login', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ login: u.value.trim(), password: p.value }),
+    body: JSON.stringify({
+      login: u.value.trim(),
+      password: p.value,
+      ...(twoFactorVisible ? { code: c.value.trim() } : {}),
+    }),
   })
-    .then(async res => {
-      if (res.ok) { window.dotoGo('welcome.html'); return; }
+    .then(async (res) => {
       const data = await res.json().catch(() => ({}));
+      if (res.ok && data.twoFactorRequired) {
+        tf.style.display = '';
+        go.disabled = false;
+        go.textContent = 'Verify';
+        c.focus();
+        st.textContent = 'Enter the 6-digit code from your authenticator app.';
+        return;
+      }
+      if (res.ok) {
+        window.dotoGo('welcome.html');
+        return;
+      }
       throw new Error(data.error || 'Sign in failed.');
     })
-    .catch(err => { go.disabled = false; go.textContent = 'Get Started'; st.textContent = err.message; });
+    .catch((err) => {
+      go.disabled = false;
+      go.textContent = tf.style.display === 'none' ? 'Get Started' : 'Verify';
+      st.textContent = err.message;
+    });
 };
 
-// Sudah login? Langsung ke halaman Welcome.
-fetch('api/me').then(res => { if (res.ok) location.replace('welcome.html'); });
-if (new URLSearchParams(location.search).get('registered')) st.textContent = 'Akun berhasil dibuat. Silakan login.';
-$('fg').onclick = e => { e.preventDefault(); st.textContent = 'Untuk ganti password, silakan masuk lalu buka Settings > Security & Privacy.'; };
-
-let googleClientId = null;
-let googleInitialized = false;
-async function handleGoogleResponse(response) {
-  if (!response || !response.credential) return;
-  st.textContent = 'Memverifikasi akun Google…';
-  try {
-    const res = await fetch('api/auth/google', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: response.credential }),
-    });
-    if (res.ok) {
-      window.dotoGo('welcome.html');
-      return;
-    }
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Login Google gagal.');
-  } catch (err) {
-    st.textContent = err.message;
-  }
-}
-
-function initGoogleGsi() {
-  if (!googleClientId || !window.google || !window.google.accounts || !window.google.accounts.id || googleInitialized) return false;
-  googleInitialized = true;
-  window.google.accounts.id.initialize({
-    client_id: googleClientId,
-    callback: handleGoogleResponse,
-    ux_mode: 'popup',
-  });
-  const wrap = $('ggBtnWrap');
-  if (wrap) {
-    const btnW = wrap.clientWidth > 0 ? Math.min(300, wrap.clientWidth) : 280;
-    window.google.accounts.id.renderButton(wrap, {
-      theme: 'outline',
-      size: 'large',
-      width: btnW,
-      text: 'signin_with',
-      shape: 'pill',
-    });
-    $('gg').style.display = 'none';
-  }
-  return true;
-}
-
-let configLoaded = false;
-fetch('api/config/public')
-  .then(r => r.json())
-  .then(cfg => {
-    configLoaded = true;
-    if (cfg && cfg.googleClientId) {
-      googleClientId = cfg.googleClientId;
-      if (!initGoogleGsi()) {
-        const iv = setInterval(() => { if (initGoogleGsi()) clearInterval(iv); }, 300);
-        setTimeout(() => clearInterval(iv), 8000);
-      }
-    }
-  })
-  .catch(() => { configLoaded = true; });
-
-$('gg').onclick = () => {
-  if (initGoogleGsi() || googleInitialized) {
-    window.google.accounts.id.prompt();
-  } else if (configLoaded && !googleClientId) {
-    st.textContent = 'Google Sign-In belum dikonfigurasi pada server (GOOGLE_CLIENT_ID kosong).';
-  } else {
-    st.textContent = 'Memuat layanan Google Sign-In… Pastikan koneksi internet & Origin Google Cloud Console aktif.';
-  }
+const qs = new URLSearchParams(location.search);
+if (qs.get('deleted')) st.textContent = 'Akun Anda telah dihapus.';
+if (qs.get('registered')) st.textContent = 'Akun berhasil dibuat. Silakan login.';
+$('fg').onclick = (e) => {
+  e.preventDefault();
+  st.textContent = 'Untuk ganti password, silakan masuk lalu buka Settings > Security & Privacy.';
 };
+
+initGoogleAuth({ btn: $('gg'), wrap: $('ggBtnWrap'), statusEl: st, text: 'signin_with' });
 </script>
 </body>
 </html>

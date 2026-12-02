@@ -15,9 +15,9 @@ final class ProjectMemberController
 {
     public static function list(Request $req): Response
     {
-        Authenticator::resolveUser($req);
+        $auth = Authenticator::resolveUser($req);
         $project = ProjectService::getProjectByKeyOrThrow($req->params['key']);
-        return Response::json(ProjectMemberService::list($project));
+        return Response::json(ProjectMemberService::list($project, $auth->user['id']));
     }
 
     public static function add(Request $req): Response

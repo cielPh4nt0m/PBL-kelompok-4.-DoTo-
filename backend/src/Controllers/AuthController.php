@@ -10,6 +10,7 @@ use App\Http\UnauthorizedException;
 use App\Http\ValidationException;
 use App\Request;
 use App\Response;
+use App\Services\SecurityService;
 use App\Services\UserService;
 use App\Support\Validator;
 
@@ -38,7 +39,7 @@ final class AuthController
         $password = Validator::requireString($body, 'password', 6);
 
         $user = UserService::register($username, $email, $password);
-        Authenticator::logIn($user['id']);
+        Authenticator::logInUser($user);
 
         return Response::json(MeController::toMeDTO($user), 201);
     }
@@ -55,7 +56,17 @@ final class AuthController
             throw new UnauthorizedException('Wrong username/email or password');
         }
 
-        Authenticator::logIn($user['id']);
+        if ((bool) ($user['two_factor_enabled'] ?? false)) {
+            $code = isset($body['code']) && is_string($body['code']) ? trim($body['code']) : '';
+            if ($code === '') {
+                return Response::json(['twoFactorRequired' => true]);
+            }
+            if (!SecurityService::verifyLoginSecondFactor($user, $code, Authenticator::clientIp($req))) {
+                throw new UnauthorizedException('Invalid authentication code');
+            }
+        }
+
+        Authenticator::logInUser($user);
 
         return Response::json(MeController::toMeDTO($user));
     }
@@ -78,7 +89,7 @@ final class AuthController
         }
 
         $user = UserService::findOrCreateGoogleUser($sub, $email, $name);
-        Authenticator::logIn($user['id']);
+        Authenticator::logInUser($user);
 
         return Response::json(MeController::toMeDTO($user));
     }

@@ -11,10 +11,17 @@ if (str_starts_with($path, '/api/')) {
     return true;
 }
 
-// Alias case-insensitive untuk halaman HTML lama (mis. /Login.html, /Todo.html, /Welcome.html)
+$lower = strtolower($path);
+if ($lower === '/todo.html') {
+    $qs = $_SERVER['QUERY_STRING'] ?? '';
+    $target = 'calendar.html' . ($qs !== '' ? '?' . $qs : '');
+    header('Location: ' . $target, true, 302);
+    return true;
+}
+
+// Alias case-insensitive untuk halaman HTML lama (mis. /Login.html, /Welcome.html)
 $aliases = [
     '/login.html' => __DIR__ . '/login.html',
-    '/todo.html' => __DIR__ . '/todo.html',
     '/welcome.html' => __DIR__ . '/welcome.html',
     '/register.html' => __DIR__ . '/register.html',
     '/projects.html' => __DIR__ . '/projects.html',
@@ -33,7 +40,6 @@ $aliases = [
     '/ai-preferences.html' => __DIR__ . '/ai-preferences.html',
 ];
 
-$lower = strtolower($path);
 if (isset($aliases[$lower]) && $path !== $lower && is_file($aliases[$lower])) {
     header('Content-Type: text/html; charset=utf-8');
     readfile($aliases[$lower]);

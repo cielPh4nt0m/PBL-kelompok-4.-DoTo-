@@ -23,7 +23,7 @@ export function param(name) {
 }
 
 export function formatDate(ms) {
-  return new Date(ms).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(ms).toLocaleString((window.DotoLang || {}).locale || 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export const STATUSES = ['idea', 'todo', 'in_progress', 'needs_review', 'done'];
