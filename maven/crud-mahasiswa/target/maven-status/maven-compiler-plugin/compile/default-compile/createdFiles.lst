@@ -7,6 +7,8 @@ id\ac\polinema\LoginDoto$1.class
 id\ac\polinema\UIComponents$RoundedTextField$1.class
 id\ac\polinema\UIComponents$GradientBadge.class
 id\ac\polinema\UIComponents$RoundedTextField.class
+id\ac\polinema\SegmentDoto.class
+id\ac\polinema\SegmentDoto$1.class
 id\ac\polinema\frontend\Auth.class
 id\ac\polinema\UIComponents$RoundedPanel.class
 id\ac\polinema\ApiTokensDoto.class
@@ -23,6 +25,7 @@ id\ac\polinema\backend\Segment.class
 id\ac\polinema\ProjectsDoto.class
 id\ac\polinema\UIComponents.class
 id\ac\polinema\UIComponents$RoundedButton.class
+id\ac\polinema\SegmentDoto$2.class
 id\ac\polinema\backend\Project.class
 id\ac\polinema\RegisterDoto$1.class
 id\ac\polinema\backend\Task.class

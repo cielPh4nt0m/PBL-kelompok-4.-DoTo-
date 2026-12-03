@@ -110,4 +110,47 @@ public class Segment {
         }
         return "Gagal menambah segment.";
     }
+
+    public static String update(UUID id, String newName, int newPosition) {
+            if (id == null || newName == null || newName.trim().isEmpty()) {
+                return "ID atau nama segment tidak valid.";
+            }
+            String sql = "UPDATE segments SET name = ?, position = ? WHERE id = ?";
+            try (var c = DBHelper.getConnection();
+                 var ps = c.prepareStatement(sql)) {
+                ps.setString(1, newName.trim());
+                ps.setInt(2, newPosition);
+                ps.setObject(3, id);
+                if (ps.executeUpdate() > 0) {
+                    return "SUCCESS";
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return "Gagal mengubah segment: " + e.getMessage();
+            }
+            return "Segment tidak ditemukan.";
+        }
+
+        public static String delete(UUID id) {
+            if (id == null) {
+                return "ID segment tidak valid.";
+            }
+            String sql = "DELETE FROM segments WHERE id = ?";
+            try (var c = DBHelper.getConnection();
+                 var ps = c.prepareStatement(sql)) {
+                ps.setObject(1, id);
+                if (ps.executeUpdate() > 0) {
+                    return "SUCCESS";
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return "Gagal menghapus segment (pastikan tidak ada task di dalamnya): " + e.getMessage();
+            }
+            return "Segment tidak ditemukan.";
+        }
+
+        @Override
+        public String toString() {
+            return name != null ? name : "";
+        }
 }
