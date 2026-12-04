@@ -227,11 +227,6 @@ public class ProjectsDoto extends JFrame {
                 card.setBorderColor(new Color(226, 232, 240));
             }
 
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                dispose();
-                new KanbanBoardDoto(currentUser, project).setVisible(true);
-            }
         });
 
         return card;
