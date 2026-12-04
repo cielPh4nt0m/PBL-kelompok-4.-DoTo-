@@ -177,14 +177,14 @@ public class ProjectsDoto extends JFrame {
             return;
         }
 
-        String res = Project.create(key, name, currentUser != null ? currentUser.getId() : null);
-        if ("SUCCESS".equals(res)) {
+        Project created = Project.create(key, name, currentUser != null ? currentUser.getId() : null);
+        if (created != null) {
             txtKey.setText("");
             txtName.setText("");
             refreshProjectCards();
-            JOptionPane.showMessageDialog(this, "Project '" + name + "' berhasil disimpan ke database!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Project '" + created.getName() + "' berhasil disimpan ke database!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
         } else {
-            JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Gagal menyimpan project ke database.", "Gagal", JOptionPane.ERROR_MESSAGE);
         }
     }
 

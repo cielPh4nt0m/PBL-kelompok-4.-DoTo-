@@ -84,7 +84,7 @@ public class DashboardDoto extends JFrame {
         statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
         statsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        String[] statusNames = {"Idea", "Todo", "In Progress", "Needs Review", "Done"};
+        String[] statusNames = { "Idea", "Todo", "In Progress", "Needs Review", "Done" };
         int totalTasks = 0;
         for (String status : statusNames) {
             int count = statusCounts.getOrDefault(status, 0);
@@ -159,20 +159,17 @@ public class DashboardDoto extends JFrame {
                 firstKey, new Color(59, 130, 246), new Color(168, 85, 247),
                 firstName + " — Calendar",
                 "See task deadlines on the calendar, upcoming schedule, and filter by team member →",
-                () -> JOptionPane.showMessageDialog(this, "Membuka tampilan Calendar " + firstName)
-        ));
+                () -> JOptionPane.showMessageDialog(this, "Membuka tampilan Calendar " + firstName)));
         actionCardsRow.add(createShortcutCard(
                 firstKey, new Color(236, 72, 153), new Color(139, 92, 246),
                 firstName + " — Kanban Board",
                 "Manage segment columns, task cards, and activity history →",
-                () -> openKanban(firstProject)
-        ));
+                () -> openKanban(firstProject)));
         actionCardsRow.add(createShortcutCard(
                 "AI", new Color(219, 39, 119), new Color(147, 51, 234),
                 "AI Agent Assistant",
                 "Create tasks, change status/priority, and summarize the board with your approval →",
-                () -> JOptionPane.showMessageDialog(this, "Membuka AI Agent Assistant")
-        ));
+                () -> JOptionPane.showMessageDialog(this, "Membuka AI Agent Assistant")));
         actionCardsRow.add(createShortcutCard(
                 "ALL", new Color(168, 85, 247), new Color(236, 72, 153),
                 "All Projects (" + projects.size() + ")",
@@ -180,8 +177,7 @@ public class DashboardDoto extends JFrame {
                 () -> {
                     dispose();
                     new ProjectsDoto(currentUser).setVisible(true);
-                }
-        ));
+                }));
 
         contentBody.add(actionCardsRow);
 
@@ -221,7 +217,8 @@ public class DashboardDoto extends JFrame {
         brandPanel.setOpaque(false);
         brandPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        UIComponents.GradientBadge brandIcon = new UIComponents.GradientBadge("D", new Color(59, 130, 246), new Color(37, 99, 235), 10);
+        UIComponents.GradientBadge brandIcon = new UIComponents.GradientBadge("D", new Color(59, 130, 246),
+                new Color(37, 99, 235), 10);
         brandIcon.setPreferredSize(new Dimension(32, 32));
         brandIcon.setFont(new Font("Segoe UI", Font.BOLD, 15));
 
@@ -277,15 +274,16 @@ public class DashboardDoto extends JFrame {
         topStack.add(Box.createVerticalStrut(14));
 
         // Sidebar Navigation Items
-        topStack.add(createSidebarNavItem("⊞  Project Dashboard", true, () -> {}));
-        topStack.add(createSidebarNavItem("☰  Task List", false, () ->
-                openKanban(projects.isEmpty() ? null : projects.get(0))));
+        topStack.add(createSidebarNavItem("⊞  Project Dashboard", true, () -> {
+        }));
+        topStack.add(createSidebarNavItem("☰  Task List", false,
+                () -> openKanban(projects.isEmpty() ? null : projects.get(0))));
         topStack.add(createSidebarNavItem("🔑  API Tokens", false, () -> {
             dispose();
             new ApiTokensDoto(currentUser).setVisible(true);
         }));
-        topStack.add(createSidebarNavItem("🤖  AI Agent", false, () ->
-                JOptionPane.showMessageDialog(this, "Halaman AI Agent")));
+        topStack.add(createSidebarNavItem("🤖  AI Agent", false,
+                () -> JOptionPane.showMessageDialog(this, "Halaman AI Agent")));
 
         topStack.add(Box.createVerticalStrut(18));
 
@@ -334,8 +332,8 @@ public class DashboardDoto extends JFrame {
         JPanel bottomStack = new JPanel();
         bottomStack.setOpaque(false);
         bottomStack.setLayout(new BoxLayout(bottomStack, BoxLayout.Y_AXIS));
-        bottomStack.add(createSidebarNavItem("⚙  Settings", false, () ->
-                JOptionPane.showMessageDialog(this, "Pengaturan Aplikasi")));
+        bottomStack.add(createSidebarNavItem("⚙  Settings", false,
+                () -> JOptionPane.showMessageDialog(this, "Pengaturan Aplikasi")));
         bottomStack.add(createSidebarNavItem("<  Collapse", false, () -> {
             sidebarCollapsed = !sidebarCollapsed;
             sidebarPanel.setPreferredSize(new Dimension(sidebarCollapsed ? 65 : 235, 0));
@@ -398,7 +396,8 @@ public class DashboardDoto extends JFrame {
         return card;
     }
 
-    private JPanel createShortcutCard(String badgeText, Color c1, Color c2, String title, String desc, Runnable onClick) {
+    private JPanel createShortcutCard(String badgeText, Color c1, Color c2, String title, String desc,
+            Runnable onClick) {
         UIComponents.RoundedPanel card = new UIComponents.RoundedPanel(16, Color.WHITE);
         card.setBorderColor(new Color(226, 232, 240));
         card.setLayout(new BorderLayout(0, 10));
