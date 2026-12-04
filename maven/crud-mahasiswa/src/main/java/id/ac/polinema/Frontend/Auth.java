@@ -1,4 +1,4 @@
-package id.ac.polinema.Frontend;
+package id.ac.polinema.frontend;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
