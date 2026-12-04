@@ -1,6 +1,9 @@
 package id.ac.polinema.backend;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -12,71 +15,36 @@ public class Project {
     private int nextSeq;
     private int archiveAfterHours;
     private UUID createdBy;
-    private Timestamp createdAt;
+    private long createdAt;
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
+    public Project(UUID id, String key, String name, int nextSeq,
+                   int archiveAfterHours, UUID createdBy, long createdAt) {
         this.id = id;
-    }
-
-    public String getKey() {
-        return key;
-    }
-
-    public void setKey(String key) {
         this.key = key;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
         this.name = name;
-    }
-
-    public int getNextSeq() {
-        return nextSeq;
-    }
-
-    public void setNextSeq(int nextSeq) {
         this.nextSeq = nextSeq;
-    }
-
-    public int getArchiveAfterHours() {
-        return archiveAfterHours;
-    }
-
-    public void setArchiveAfterHours(int archiveAfterHours) {
         this.archiveAfterHours = archiveAfterHours;
-    }
-
-    public UUID getCreatedBy() {
-        return createdBy;
-    }
-
-    public void setCreatedBy(UUID createdBy) {
         this.createdBy = createdBy;
-    }
-
-    public Timestamp getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Timestamp createdAt) {
         this.createdAt = createdAt;
     }
 
+    public UUID getId() { return id; }
+    public String getKey() { return key; }
+    public String getName() { return name; }
+    public int getNextSeq() { return nextSeq; }
+    public int getArchiveAfterHours() { return archiveAfterHours; }
+    public UUID getCreatedBy() { return createdBy; }
+    public long getCreatedAt() { return createdAt; }
+
     public static List<Project> getAll() {
         List<Project> list = new ArrayList<>();
-        String sql = "SELECT id, \"key\", name, next_seq, archive_after_hours, created_by, created_at " +
-                     "FROM projects ORDER BY created_at ASC";
-        try (var c = DBHelper.getConnection();
-             var ps = c.prepareStatement(sql);
-             var rs = ps.executeQuery()) {
+        String sql = "SELECT id, key, name, next_seq, archive_after_hours, created_by, created_at " +
+                     "FROM projects ORDER BY created_at DESC";
+
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) {
                 list.add(mapRow(rs));
             }
@@ -87,12 +55,14 @@ public class Project {
     }
 
     public static Project findByKey(String key) {
-        String sql = "SELECT id, \"key\", name, next_seq, archive_after_hours, created_by, created_at " +
-                     "FROM projects WHERE UPPER(\"key\") = UPPER(?) LIMIT 1";
-        try (var c = DBHelper.getConnection();
-             var ps = c.prepareStatement(sql)) {
-            ps.setString(1, key.trim());
-            try (var rs = ps.executeQuery()) {
+        String sql = "SELECT id, key, name, next_seq, archive_after_hours, created_by, created_at " +
+                     "FROM projects WHERE key = ? LIMIT 1";
+
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setString(1, key);
+            try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return mapRow(rs);
                 }
@@ -103,49 +73,54 @@ public class Project {
         return null;
     }
 
-    public static String create(String key, String name, UUID createdBy) {
-        String cleanKey = key.trim().toUpperCase();
-        String cleanName = name.trim();
+    // Overload jika createdBy bertipe UUID
+    public static Project create(String key, String name, UUID createdBy) {
+        UUID newId = UUID.randomUUID();
+        long now = System.currentTimeMillis();
+        String sql = "INSERT INTO projects (id, key, name, next_seq, archive_after_hours, created_by, created_at) " +
+                     "VALUES (?, ?, ?, 1, 72, ?, ?)";
 
-        if (findByKey(cleanKey) != null) {
-            return "Project key '" + cleanKey + "' sudah digunakan!";
-        }
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
 
-        UUID ownerId = createdBy;
-        if (ownerId == null) {
-            User first = User.findFirstUser();
-            if (first != null) {
-                ownerId = first.getId();
-            }
-        }
+            ps.setObject(1, newId);
+            ps.setString(2, key);
+            ps.setString(3, name);
+            ps.setObject(4, createdBy);
+            ps.setLong(5, now);
 
-        String sql = "INSERT INTO projects (id, \"key\", name, next_seq, archive_after_hours, created_by) " +
-                     "VALUES (gen_random_uuid(), ?, ?, 1, 72, ?)";
-        try (var c = DBHelper.getConnection();
-             var ps = c.prepareStatement(sql)) {
-            ps.setString(1, cleanKey);
-            ps.setString(2, cleanName);
-            ps.setObject(3, ownerId);
             int rows = ps.executeUpdate();
             if (rows > 0) {
-                return "SUCCESS";
+                return new Project(newId, key, name, 1, 72, createdBy, now);
             }
         } catch (SQLException e) {
             e.printStackTrace();
-            return "Gagal membuat project: " + e.getMessage();
         }
-        return "Gagal membuat project.";
+        return null;
+    }
+
+    // Overload jika createdBy bertipe String (misal UUID dalam bentuk teks)
+    public static Project create(String key, String name, String createdByStr) {
+        UUID createdByUuid = null;
+        if (createdByStr != null && !createdByStr.isBlank()) {
+            try {
+                createdByUuid = UUID.fromString(createdByStr.trim());
+            } catch (IllegalArgumentException ignored) {
+                createdByUuid = null;
+            }
+        }
+        return create(key, name, createdByUuid);
     }
 
     private static Project mapRow(ResultSet rs) throws SQLException {
-        Project p = new Project();
-        p.setId(rs.getObject("id", UUID.class));
-        p.setKey(rs.getString("key"));
-        p.setName(rs.getString("name"));
-        p.setNextSeq(rs.getInt("next_seq"));
-        p.setArchiveAfterHours(rs.getInt("archive_after_hours"));
-        p.setCreatedBy(rs.getObject("created_by", UUID.class));
-        p.setCreatedAt(rs.getTimestamp("created_at"));
-        return p;
+        return new Project(
+            (UUID) rs.getObject("id"),
+            rs.getString("key"),
+            rs.getString("name"),
+            rs.getInt("next_seq"),
+            rs.getInt("archive_after_hours"),
+            (UUID) rs.getObject("created_by"),
+            rs.getLong("created_at")
+        );
     }
 }
