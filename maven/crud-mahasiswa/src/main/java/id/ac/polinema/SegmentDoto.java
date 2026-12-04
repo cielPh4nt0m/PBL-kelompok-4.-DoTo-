@@ -108,7 +108,7 @@ package id.ac.polinema;
             headerPanel.add(titleBlock, BorderLayout.WEST);
             headerPanel.add(projectSelectPanel, BorderLayout.EAST);
 
-            // ================= BOARD KARTU SEGMENT + ADD SEGMENT =================
+            // ================= BOARD KART T =================
             segmentsBoardPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
             segmentsBoardPanel.setOpaque(false);
 
