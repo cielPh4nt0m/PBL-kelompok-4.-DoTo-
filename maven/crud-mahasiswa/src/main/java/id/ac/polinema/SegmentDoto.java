@@ -94,11 +94,6 @@ package id.ac.polinema;
             btnBukaBoard.setFont(new Font("Segoe UI", Font.BOLD, 12));
             btnBukaBoard.setBorder(new EmptyBorder(7, 14, 7, 14));
             btnBukaBoard.addActionListener(e -> {
-                Project selected = (Project) cmbProject.getSelectedItem();
-                if (selected != null) {
-                    dispose();
-                    new KanbanBoardDoto(currentUser, selected).setVisible(true);
-                }
             });
 
             projectSelectPanel.add(lblPilih);

@@ -200,8 +200,6 @@ public class DashboardDoto extends JFrame {
             new ProjectsDoto(currentUser).setVisible(true);
             return;
         }
-        dispose();
-        new KanbanBoardDoto(currentUser, project).setVisible(true);
     }
 
     private JPanel buildSidebar(String username, String email) {
