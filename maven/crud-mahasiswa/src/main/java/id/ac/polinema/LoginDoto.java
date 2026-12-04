@@ -1,6 +1,8 @@
 package id.ac.polinema;
 
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
@@ -140,7 +142,25 @@ public class LoginDoto extends JFrame {
         JLabel lblForgot = new JLabel("Forgot Password?", JLabel.RIGHT);
         lblForgot.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblForgot.setForeground(new Color(100, 116, 139));
+        lblForgot.setCursor(new Cursor(Cursor.HAND_CURSOR));
         lblForgot.setBounds(195, 223, 150, 18);
+        lblForgot.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                dispose();
+                new ForgotPasswordDoto().setVisible(true);
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                lblForgot.setForeground(UIComponents.ACCENT_PINK);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                lblForgot.setForeground(new Color(100, 116, 139));
+            }
+        });
         cardPanel.add(lblForgot);
 
         // 4. Tombol Get Started (Pink Cerah Bergradien)
