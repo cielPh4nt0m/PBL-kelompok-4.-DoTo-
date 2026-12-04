@@ -3,12 +3,8 @@ package id.ac.polinema.backend;
 import java.sql.*;
 
 public class DBHelper {
-<<<<<<< HEAD
-    private static final String URL = "jdbc:postgresql://localhost:5432/database_pbl_pbo";
-=======
     // Ganti db_mahasiswa & password sesuai settingan PostgreSQL kamu
     private static final String URL = "jdbc:postgresql://localhost:5432/databse_pbl_pbo";
->>>>>>> 5a77f085f9ea4160a4e7ff7a2ca45dc448c5a358
     private static final String USER = "postgres";
     private static final String PASS = "12345678";
 
