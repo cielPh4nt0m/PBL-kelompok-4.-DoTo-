@@ -160,4 +160,26 @@ public class User {
         }
         return list;
     }
+
+    public boolean changePassword(String oldPassword, String newPassword) {
+    if (id == null) return false;
+
+    // Cek password lama dan update dalam satu query, jadi kalau password lama salah
+    // tidak ada baris yang berubah (affected = 0).
+    String sql = "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?";
+    try (var c = DBHelper.getConnection();
+            var ps = c.prepareStatement(sql)) {
+        ps.setString(1, newPassword);
+        ps.setObject(2, id);          // UUID
+        ps.setString(3, oldPassword);
+
+        if (ps.executeUpdate() == 1) {
+            this.passwordHash = newPassword; // sinkronkan objek yang sedang login
+            return true;
+        }
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+    return false;
+    }
 }

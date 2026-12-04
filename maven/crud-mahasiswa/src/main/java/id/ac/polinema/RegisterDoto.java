@@ -1,6 +1,7 @@
 package id.ac.polinema;
 
 import java.awt.*;
+import java.util.regex.Pattern;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
@@ -11,14 +12,16 @@ public class RegisterDoto extends JFrame {
     private JTextField txtUsername;
     private JTextField txtEmail;
     private JPasswordField txtPassword;
+    private JPasswordField txtConfirmPassword;
     private JButton btnShow;
+    private JButton btnShowConfirm;
     private JButton btnSubmit;
     private JButton btnSignIn;
 
     public RegisterDoto() {
         setTitle("Doto - Register");
-        setSize(1000, 650);
-        setMinimumSize(new Dimension(850, 580));
+        setSize(1000, 700);
+        setMinimumSize(new Dimension(850, 640));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -71,7 +74,7 @@ public class RegisterDoto extends JFrame {
 
         // Card Container Putih di Tengah
         UIComponents.RoundedPanel cardPanel = new UIComponents.RoundedPanel(28, Color.WHITE);
-        cardPanel.setPreferredSize(new Dimension(380, 520));
+        cardPanel.setPreferredSize(new Dimension(380, 550));
         cardPanel.setLayout(null);
 
         // 1. Judul & Subjudul Card
@@ -117,68 +120,49 @@ public class RegisterDoto extends JFrame {
         cardPanel.add(lblPass);
 
         txtPassword = new JPasswordField();
-        txtPassword.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtPassword.setBorder(new EmptyBorder(0, 12, 0, 50));
-        txtPassword.setOpaque(false);
-
-        // Container pembungkus password dengan tombol 'Show' di dalam field
-        UIComponents.RoundedPanel passContainer = new UIComponents.RoundedPanel(12, new Color(248, 250, 252));
-        passContainer.setBorderColor(new Color(226, 232, 240));
-        passContainer.setBounds(35, 235, 310, 38);
-        passContainer.setLayout(new BorderLayout());
-        passContainer.add(txtPassword, BorderLayout.CENTER);
-
         btnShow = new JButton("Show");
-        btnShow.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        btnShow.setForeground(new Color(100, 116, 139));
-        btnShow.setContentAreaFilled(false);
-        btnShow.setBorderPainted(false);
-        btnShow.setFocusPainted(false);
-        btnShow.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnShow.addActionListener(e -> {
-            if (btnShow.getText().equals("Show")) {
-                txtPassword.setEchoChar((char) 0);
-                btnShow.setText("Hide");
-            } else {
-                txtPassword.setEchoChar('•');
-                btnShow.setText("Show");
-            }
-        });
-        passContainer.add(btnShow, BorderLayout.EAST);
+        UIComponents.RoundedPanel passContainer = createPasswordContainer(txtPassword, btnShow);
+        passContainer.setBounds(35, 235, 310, 38);
         cardPanel.add(passContainer);
 
-        // Forgot password
-        JLabel lblForgot = new JLabel("Forgot Password?", JLabel.RIGHT);
-        lblForgot.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        lblForgot.setForeground(new Color(100, 116, 139));
-        lblForgot.setBounds(195, 278, 150, 18);
-        cardPanel.add(lblForgot);
+        // 5. Field Konfirmasi Password
+        JLabel lblConfirmPass = new JLabel("Konfirmasi Password");
+        lblConfirmPass.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblConfirmPass.setForeground(new Color(100, 116, 139));
+        lblConfirmPass.setBounds(35, 280, 200, 18);
+        cardPanel.add(lblConfirmPass);
 
-        // 5. Tombol Get Started (Pink Cerah Bergradien)
+        txtConfirmPassword = new JPasswordField();
+        btnShowConfirm = new JButton("Show");
+        UIComponents.RoundedPanel confirmPassContainer = createPasswordContainer(txtConfirmPassword, btnShowConfirm);
+        confirmPassContainer.setBounds(35, 300, 310, 38);
+        cardPanel.add(confirmPassContainer);
+
+        // 6. Tombol Get Started (Pink Cerah Bergradien)
         btnSubmit = new UIComponents.GradientButton("Get Started", new Color(244, 63, 130), new Color(236, 72, 153));
-        btnSubmit.setBounds(35, 305, 310, 42);
+        btnSubmit.setBounds(35, 355, 310, 42);
         btnSubmit.addActionListener(e -> prosesRegister());
         cardPanel.add(btnSubmit);
 
-        // 6. Label "or"
+        // 7. Label "or"
         JLabel lblOr = new JLabel("or", JLabel.CENTER);
         lblOr.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblOr.setForeground(new Color(160, 174, 192));
-        lblOr.setBounds(35, 350, 310, 18);
+        lblOr.setBounds(35, 403, 310, 18);
         cardPanel.add(lblOr);
 
-        // 7. Tombol Google SSO Modern
-        UIComponents.RoundedButton btnGoogle = new UIComponents.RoundedButton("G  Login dengan Google",
+        // 8. Tombol Google SSO Modern
+        UIComponents.RoundedButton btnGoogle = new UIComponents.RoundedButton("G  Daftar dengan Google",
                 new Color(248, 250, 252));
         btnGoogle.setForeground(new Color(51, 65, 85));
         btnGoogle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnGoogle.setBounds(35, 375, 310, 38);
+        btnGoogle.setBounds(35, 428, 310, 38);
         cardPanel.add(btnGoogle);
 
-        // 8. Tautan Bawah: "Already have an account? Sign in"
+        // 9. Tautan Bawah: "Already have an account? Sign in"
         JPanel bottomNav = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
         bottomNav.setOpaque(false);
-        bottomNav.setBounds(35, 435, 310, 30);
+        bottomNav.setBounds(35, 485, 310, 30);
 
         JLabel lblHaveAcc = new JLabel("Already have an account?");
         lblHaveAcc.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -211,9 +195,31 @@ public class RegisterDoto extends JFrame {
         String username = txtUsername.getText().trim();
         String email = txtEmail.getText().trim();
         String password = new String(txtPassword.getPassword()).trim();
+        String confirmPassword = new String(txtConfirmPassword.getPassword()).trim();
 
-        if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
+        if (username.isEmpty() || email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Semua field wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (!Pattern.matches("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$", email)) {
+            JOptionPane.showMessageDialog(this, "Format email tidak valid! Contoh: nama@gmail.com",
+                    "Validasi Email", JOptionPane.WARNING_MESSAGE);
+            txtEmail.requestFocus();
+            return;
+        }
+
+        if (password.length() < 6) {
+            JOptionPane.showMessageDialog(this, "Password minimal 6 karakter!",
+                    "Validasi Password", JOptionPane.WARNING_MESSAGE);
+            txtPassword.requestFocus();
+            return;
+        }
+
+        if (!password.equals(confirmPassword)) {
+            JOptionPane.showMessageDialog(this, "Konfirmasi password tidak cocok dengan password!",
+                    "Validasi Password", JOptionPane.ERROR_MESSAGE);
+            txtConfirmPassword.requestFocus();
             return;
         }
 
@@ -229,6 +235,35 @@ public class RegisterDoto extends JFrame {
         } else {
             JOptionPane.showMessageDialog(this, hasil, "Registrasi Gagal", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private UIComponents.RoundedPanel createPasswordContainer(JPasswordField field, JButton toggleBtn) {
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        field.setBorder(new EmptyBorder(0, 12, 0, 12));
+        field.setOpaque(false);
+
+        UIComponents.RoundedPanel container = new UIComponents.RoundedPanel(12, new Color(248, 250, 252));
+        container.setBorderColor(new Color(226, 232, 240));
+        container.setLayout(new BorderLayout());
+        container.add(field, BorderLayout.CENTER);
+
+        toggleBtn.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        toggleBtn.setForeground(new Color(100, 116, 139));
+        toggleBtn.setContentAreaFilled(false);
+        toggleBtn.setBorderPainted(false);
+        toggleBtn.setFocusPainted(false);
+        toggleBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        toggleBtn.addActionListener(e -> {
+            if (toggleBtn.getText().equals("Show")) {
+                field.setEchoChar((char) 0);
+                toggleBtn.setText("Hide");
+            } else {
+                field.setEchoChar('•');
+                toggleBtn.setText("Show");
+            }
+        });
+        container.add(toggleBtn, BorderLayout.EAST);
+        return container;
     }
 
     private JTextField createRoundedTextField() {
