@@ -34,7 +34,7 @@ package id.ac.polinema;
             setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
             UIComponents.PastelBackgroundPanel root = new UIComponents.PastelBackgroundPanel();
-            root.add(UIComponents.createTopNavBar(this, currentUser, "Projects", null), BorderLayout.NORTH);
+            root.add(createSimpleNavBar(), BorderLayout.NORTH);
 
             JPanel bodyWrapper = new JPanel(new BorderLayout(0, 18));
             bodyWrapper.setOpaque(false);
@@ -342,7 +342,50 @@ package id.ac.polinema;
             }
         }
 
-        public static void main(String[] args) {
+    private JPanel createSimpleNavBar() {
+        UIComponents.RoundedPanel navBar = new UIComponents.RoundedPanel(0, new Color(255, 255, 255, 165));
+        navBar.setBorderColor(new Color(255, 255, 255, 210));
+        navBar.setLayout(new BorderLayout());
+        navBar.setPreferredSize(new Dimension(0, 56));
+        navBar.setBorder(new EmptyBorder(8, 22, 8, 22));
+
+        JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 4));
+        leftPanel.setOpaque(false);
+
+        UIComponents.GradientBadge logoIcon = new UIComponents.GradientBadge("D", new Color(59, 130, 246), new Color(37, 99, 235), 10);
+        logoIcon.setPreferredSize(new Dimension(28, 28));
+        logoIcon.setFont(new Font("Segoe UI", Font.BOLD, 14));
+
+        JLabel lblBrand = new JLabel("Doto");
+        lblBrand.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblBrand.setForeground(UIComponents.TEXT_DARK);
+        lblBrand.setBorder(new EmptyBorder(0, 0, 0, 14));
+
+        leftPanel.add(logoIcon);
+        leftPanel.add(lblBrand);
+
+        String[] tabs = {"Welcome", "Projects"};
+        for (String tab : tabs) {
+            boolean isActive = tab.equalsIgnoreCase("Projects");
+            UIComponents.RoundedButton btnTab = new UIComponents.RoundedButton(tab, isActive ? new Color(15, 23, 42) : new Color(0, 0, 0, 0));
+            btnTab.setBorderColor(null);
+            btnTab.setRadius(16);
+            btnTab.setFont(new Font("Segoe UI", isActive ? Font.BOLD : Font.PLAIN, 12));
+            btnTab.setForeground(isActive ? Color.WHITE : UIComponents.TEXT_MUTED);
+            btnTab.setBorder(new EmptyBorder(6, 14, 6, 14));
+            btnTab.addActionListener(e -> {
+                if (!isActive) {
+                    UIComponents.navigateToTab(this, currentUser, tab);
+                }
+            });
+            leftPanel.add(btnTab);
+        }
+
+        navBar.add(leftPanel, BorderLayout.WEST);
+        return navBar;
+    }
+
+    public static void main(String[] args) {
             SwingUtilities.invokeLater(() -> new SegmentDoto().setVisible(true));
         }
     }
