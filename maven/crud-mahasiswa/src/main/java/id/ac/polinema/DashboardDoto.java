@@ -78,53 +78,10 @@ public class DashboardDoto extends JFrame {
         contentBody.setLayout(new BoxLayout(contentBody, BoxLayout.Y_AXIS));
         contentBody.setBorder(new EmptyBorder(20, 0, 0, 0));
 
-        // 5 Kartu Status Ringkas dari database
-        JPanel statsRow = new JPanel(new GridLayout(1, 5, 14, 0));
-        statsRow.setOpaque(false);
-        statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
-        statsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        String[] statusNames = { "Idea", "Todo", "In Progress", "Needs Review", "Done" };
         int totalTasks = 0;
-        for (String status : statusNames) {
-            int count = statusCounts.getOrDefault(status, 0);
+        for (int count : statusCounts.values()) {
             totalTasks += count;
-            statsRow.add(createStatCard(String.valueOf(count), status));
         }
-        contentBody.add(statsRow);
-
-        int doneCount = statusCounts.getOrDefault("Done", 0);
-        int percent = totalTasks > 0 ? (int) Math.round((doneCount * 100.0) / totalTasks) : 0;
-
-        // Progress Bar + Text X% done
-        JPanel progressRow = new JPanel(new BorderLayout(14, 0));
-        progressRow.setOpaque(false);
-        progressRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        progressRow.setBorder(new EmptyBorder(14, 0, 10, 0));
-        progressRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JProgressBar progressBar = new JProgressBar(0, 100);
-        progressBar.setValue(percent);
-        progressBar.setPreferredSize(new Dimension(0, 6));
-        progressBar.setBackground(new Color(226, 232, 240));
-        progressBar.setForeground(UIComponents.PINK_START);
-        progressBar.setBorderPainted(false);
-
-        JLabel lblProgressInfo = new JLabel(
-                percent + "% done · " + doneCount + " of " + totalTasks + " tasks assigned to you");
-        lblProgressInfo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        lblProgressInfo.setForeground(UIComponents.TEXT_MUTED);
-
-        JPanel barWrapper = new JPanel(new GridBagLayout());
-        barWrapper.setOpaque(false);
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1.0;
-        barWrapper.add(progressBar, gbc);
-
-        progressRow.add(barWrapper, BorderLayout.CENTER);
-        progressRow.add(lblProgressInfo, BorderLayout.EAST);
-        contentBody.add(progressRow);
 
         // Section: Progress per project
         JLabel lblSection = new JLabel("Progress per project");
@@ -200,8 +157,6 @@ public class DashboardDoto extends JFrame {
             new ProjectsDoto(currentUser).setVisible(true);
             return;
         }
-        dispose();
-        new KanbanBoardDoto(currentUser, project).setVisible(true);
     }
 
     private JPanel buildSidebar(String username, String email) {

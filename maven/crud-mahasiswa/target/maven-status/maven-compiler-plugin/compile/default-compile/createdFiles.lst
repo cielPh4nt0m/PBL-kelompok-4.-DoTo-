@@ -1,18 +1,15 @@
 id\ac\polinema\UIComponents$PastelBackgroundPanel.class
-id\ac\polinema\KanbanBoardDoto.class
 id\ac\polinema\ProjectsDoto$1.class
 id\ac\polinema\LoginDoto.class
 id\ac\polinema\DashboardDoto.class
 id\ac\polinema\LoginDoto$1.class
 id\ac\polinema\UIComponents$RoundedTextField$1.class
 id\ac\polinema\UIComponents$GradientBadge.class
+id\ac\polinema\ChangePasswordDoto$1.class
 id\ac\polinema\UIComponents$RoundedTextField.class
-<<<<<<< HEAD
-=======
 id\ac\polinema\SegmentDoto.class
+id\ac\polinema\ChangePasswordDoto$3.class
 id\ac\polinema\SegmentDoto$1.class
->>>>>>> d4d84b710fe00b0186b37d43fa073bd2e0ea1bcf
-id\ac\polinema\frontend\Auth.class
 id\ac\polinema\UIComponents$RoundedPanel.class
 id\ac\polinema\ApiTokensDoto.class
 id\ac\polinema\RegisterDoto$2.class
@@ -26,14 +23,14 @@ id\ac\polinema\UIComponents$GradientButton.class
 id\ac\polinema\backend\DBHelper.class
 id\ac\polinema\backend\Segment.class
 id\ac\polinema\ProjectsDoto.class
+id\ac\polinema\ChangePasswordDoto$2.class
 id\ac\polinema\UIComponents.class
 id\ac\polinema\UIComponents$RoundedButton.class
-<<<<<<< HEAD
-=======
 id\ac\polinema\SegmentDoto$2.class
->>>>>>> d4d84b710fe00b0186b37d43fa073bd2e0ea1bcf
+id\ac\polinema\ChangePasswordDoto.class
 id\ac\polinema\backend\Project.class
 id\ac\polinema\RegisterDoto$1.class
 id\ac\polinema\backend\Task.class
 id\ac\polinema\DashboardDoto$1.class
+id\ac\polinema\ChangePasswordDoto$4.class
 id\ac\polinema\Coba.class
