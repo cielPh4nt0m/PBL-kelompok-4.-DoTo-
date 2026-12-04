@@ -183,6 +183,8 @@ public class ProjectsDoto extends JFrame {
             txtName.setText("");
             refreshProjectCards();
             JOptionPane.showMessageDialog(this, "Project '" + created.getName() + "' berhasil disimpan ke database!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
+            dispose();
+            new SegmentDoto(currentUser, created).setVisible(true);
         } else {
             JOptionPane.showMessageDialog(this, "Gagal menyimpan project ke database.", "Gagal", JOptionPane.ERROR_MESSAGE);
         }
@@ -225,6 +227,12 @@ public class ProjectsDoto extends JFrame {
             @Override
             public void mouseExited(MouseEvent e) {
                 card.setBorderColor(new Color(226, 232, 240));
+            }
+
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                dispose();
+                new SegmentDoto(currentUser, project).setVisible(true);
             }
 
         });

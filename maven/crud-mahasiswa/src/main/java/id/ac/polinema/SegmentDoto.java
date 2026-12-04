@@ -21,10 +21,14 @@ package id.ac.polinema;
         private List<Segment> currentSegments;
 
         public SegmentDoto() {
-            this(null);
+            this(null, null);
         }
 
         public SegmentDoto(User user) {
+            this(user, null);
+        }
+
+        public SegmentDoto(User user, Project initialProject) {
             this.currentUser = (user != null) ? user : User.findFirstUser();
 
             setTitle("Doto - Kelola Segment Proyek");
@@ -94,6 +98,8 @@ package id.ac.polinema;
             btnBukaBoard.setFont(new Font("Segoe UI", Font.BOLD, 12));
             btnBukaBoard.setBorder(new EmptyBorder(7, 14, 7, 14));
             btnBukaBoard.addActionListener(e -> {
+                dispose();
+                new ProjectsDoto(currentUser).setVisible(true);
             });
 
             projectSelectPanel.add(lblPilih);
@@ -153,14 +159,18 @@ package id.ac.polinema;
             root.add(bodyWrapper, BorderLayout.CENTER);
             setContentPane(root);
 
-            loadProjects();
+            loadProjects(initialProject);
         }
 
-        private void loadProjects() {
+        private void loadProjects(Project initialProject) {
             cmbProject.removeAllItems();
             List<Project> projects = Project.getAll();
             for (Project p : projects) {
                 cmbProject.addItem(p);
+                if (initialProject != null && initialProject.getId() != null
+                        && initialProject.getId().equals(p.getId())) {
+                    cmbProject.setSelectedItem(p);
+                }
             }
             reloadSegments();
         }
