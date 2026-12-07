@@ -182,4 +182,45 @@ public class User {
     }
     return false;
     }
+
+    public static User findByEmail(String email) throws SQLException {
+        if (email == null || email.trim().isEmpty()) {
+            return null;
+        }
+        String sql = "SELECT id, username, email, name, password_hash " +
+                "FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1";
+        try (var c = DBHelper.getConnection();
+                var ps = c.prepareStatement(sql)) {
+            ps.setString(1, email.trim());
+            try (var rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    User u = new User();
+                    u.setId(rs.getObject("id", UUID.class));
+                    u.setUsername(rs.getString("username"));
+                    u.setEmail(rs.getString("email"));
+                    u.setName(rs.getString("name"));
+                    u.setPasswordHash(rs.getString("password_hash"));
+                    return u;
+                }
+            }
+        }
+        return null;
+    }
+
+    public boolean resetPassword(String newPassword) throws SQLException {
+        if (id == null || newPassword == null || newPassword.isEmpty()) {
+            return false;
+        }
+        String sql = "UPDATE users SET password_hash = ? WHERE id = ?";
+        try (var c = DBHelper.getConnection();
+                var ps = c.prepareStatement(sql)) {
+            ps.setString(1, newPassword);
+            ps.setObject(2, id);
+            if (ps.executeUpdate() == 1) {
+                this.passwordHash = newPassword;
+                return true;
+            }
+        }
+        return false;
+    }
 }

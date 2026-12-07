@@ -99,8 +99,8 @@ public class DashboardDoto extends JFrame {
         // Progress Bar + Text X% done
         JPanel progressRow = new JPanel(new BorderLayout(14, 0));
         progressRow.setOpaque(false);
-        progressRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        progressRow.setBorder(new EmptyBorder(14, 0, 10, 0));
+        progressRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        progressRow.setBorder(new EmptyBorder(12, 0, 8, 0));
         progressRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JProgressBar progressBar = new JProgressBar(0, 100);
@@ -200,6 +200,8 @@ public class DashboardDoto extends JFrame {
             new ProjectsDoto(currentUser).setVisible(true);
             return;
         }
+        dispose();
+        new SegmentDoto(currentUser, project).setVisible(true);
     }
 
     private JPanel buildSidebar(String username, String email) {
