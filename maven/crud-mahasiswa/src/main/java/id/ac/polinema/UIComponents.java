@@ -281,7 +281,7 @@ public class UIComponents {
         leftPanel.add(logoIcon);
         leftPanel.add(lblBrand);
 
-        String[] tabs = {"Welcome", "Calendar", "Projects", "AI", "Tokens"};
+        String[] tabs = {"Welcome", "Projects", "AI", "Tokens"};
         for (String tab : tabs) {
             boolean isActive = tab.equalsIgnoreCase(activeTab);
             RoundedButton btnTab = new RoundedButton(tab, isActive ? new Color(15, 23, 42) : new Color(0, 0, 0, 0));
@@ -302,49 +302,7 @@ public class UIComponents {
             leftPanel.add(btnTab);
         }
 
-        // Kanan: Avatar + Username + Settings + Log out
-        JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
-        rightPanel.setOpaque(false);
-
-        String username = (currentUser != null && currentUser.getUsername() != null)
-                ? currentUser.getUsername()
-                : "fanlojianfraser";
-
-        GradientBadge avatar = new GradientBadge(
-                username.substring(0, 1).toUpperCase(),
-                new Color(234, 88, 12),
-                new Color(219, 39, 119),
-                24);
-        avatar.setPreferredSize(new Dimension(26, 26));
-
-        JLabel lblUser = new JLabel(username);
-        lblUser.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblUser.setForeground(TEXT_DARK);
-
-        RoundedButton btnSettings = new RoundedButton("⚙", new Color(255, 255, 255, 190));
-        btnSettings.setRadius(16);
-        btnSettings.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 13));
-        btnSettings.setForeground(TEXT_DARK);
-        btnSettings.setPreferredSize(new Dimension(30, 30));
-        btnSettings.addActionListener(e -> JOptionPane.showMessageDialog(currentFrame, "Pengaturan akun untuk " + username));
-
-        RoundedButton btnLogout = new RoundedButton("Log out", new Color(255, 255, 255, 210));
-        btnLogout.setRadius(16);
-        btnLogout.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnLogout.setForeground(TEXT_DARK);
-        btnLogout.setBorder(new EmptyBorder(5, 14, 5, 14));
-        btnLogout.addActionListener(e -> {
-            currentFrame.dispose();
-            new LoginDoto().setVisible(true);
-        });
-
-        rightPanel.add(avatar);
-        rightPanel.add(lblUser);
-        rightPanel.add(btnSettings);
-        rightPanel.add(btnLogout);
-
         navBar.add(leftPanel, BorderLayout.WEST);
-        navBar.add(rightPanel, BorderLayout.EAST);
         return navBar;
     }
 
@@ -362,7 +320,6 @@ public class UIComponents {
                 currentFrame.dispose();
                 new ApiTokensDoto(currentUser).setVisible(true);
                 break;
-            case "Calendar":
             case "AI":
                 JOptionPane.showMessageDialog(currentFrame, "Halaman " + tab + " dapat ditambahkan berikutnya.");
                 break;

@@ -12,7 +12,7 @@ package id.ac.polinema;
     public class SegmentDoto extends JFrame {
 
         private final User currentUser;
-        private JComboBox<Project> cmbProject;
+        private Project currentProject;
         private JLabel lblProjMeta;
         private JPanel segmentsBoardPanel;
         private UIComponents.RoundedTextField txtNewSegment;
@@ -68,46 +68,7 @@ package id.ac.polinema;
             titleBlock.add(lblTitle);
             titleBlock.add(lblProjMeta);
 
-            // Selector Project di Kanan Atas
-            JPanel projectSelectPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
-            projectSelectPanel.setOpaque(false);
-
-            JLabel lblPilih = new JLabel("Project:");
-            lblPilih.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lblPilih.setForeground(UIComponents.TEXT_DARK);
-
-            cmbProject = new JComboBox<>();
-            cmbProject.setPreferredSize(new Dimension(240, 34));
-            cmbProject.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            cmbProject.setRenderer(new DefaultListCellRenderer() {
-                @Override
-                public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                        boolean isSelected, boolean cellHasFocus) {
-                    super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                    if (value instanceof Project p) {
-                        setText(p.getKey() + " — " + p.getName());
-                    }
-                    return this;
-                }
-            });
-            cmbProject.addActionListener(e -> reloadSegments());
-
-            UIComponents.RoundedButton btnBukaBoard = new UIComponents.RoundedButton("Buka Board",
-                    new Color(216, 180, 254, 160));
-            btnBukaBoard.setForeground(new Color(126, 34, 206));
-            btnBukaBoard.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            btnBukaBoard.setBorder(new EmptyBorder(7, 14, 7, 14));
-            btnBukaBoard.addActionListener(e -> {
-                dispose();
-                new ProjectsDoto(currentUser).setVisible(true);
-            });
-
-            projectSelectPanel.add(lblPilih);
-            projectSelectPanel.add(cmbProject);
-            projectSelectPanel.add(btnBukaBoard);
-
             headerPanel.add(titleBlock, BorderLayout.WEST);
-            headerPanel.add(projectSelectPanel, BorderLayout.EAST);
 
             // ================= BOARD KART T =================
             segmentsBoardPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
@@ -163,14 +124,11 @@ package id.ac.polinema;
         }
 
         private void loadProjects(Project initialProject) {
-            cmbProject.removeAllItems();
-            List<Project> projects = Project.getAll();
-            for (Project p : projects) {
-                cmbProject.addItem(p);
-                if (initialProject != null && initialProject.getId() != null
-                        && initialProject.getId().equals(p.getId())) {
-                    cmbProject.setSelectedItem(p);
-                }
+            if (initialProject != null) {
+                this.currentProject = initialProject;
+            } else {
+                List<Project> projects = Project.getAll();
+                this.currentProject = projects.isEmpty() ? null : projects.get(0);
             }
             reloadSegments();
         }
@@ -179,7 +137,7 @@ package id.ac.polinema;
             segmentsBoardPanel.removeAll();
             tableModel.setRowCount(0);
 
-            Project selected = (Project) cmbProject.getSelectedItem();
+            Project selected = currentProject;
             if (selected == null) {
                 lblProjMeta.setText("Belum ada project di database.");
                 segmentsBoardPanel.revalidate();
