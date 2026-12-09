@@ -1,8 +1,7 @@
---
+﻿--
 -- PostgreSQL database dump
 --
 
-\restrict XQMPXqT86Z0IUbkcw0c2TiJYvYpaYvChnkRX0f4dHuL65dg3SilPaRM9ig9fB6c
 
 -- Dumped from database version 15.19
 -- Dumped by pg_dump version 15.19
@@ -18,6 +17,25 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+ALTER TABLE IF EXISTS ONLY public.tasks DROP CONSTRAINT IF EXISTS tasks_segment_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.tasks DROP CONSTRAINT IF EXISTS tasks_project_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.tasks DROP CONSTRAINT IF EXISTS tasks_created_by_fkey;
+ALTER TABLE IF EXISTS ONLY public.tasks DROP CONSTRAINT IF EXISTS tasks_assignee_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.segments DROP CONSTRAINT IF EXISTS segments_project_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.projects DROP CONSTRAINT IF EXISTS projects_created_by_fkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_username_key;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_pkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_email_key;
+ALTER TABLE IF EXISTS ONLY public.tasks DROP CONSTRAINT IF EXISTS tasks_pkey;
+ALTER TABLE IF EXISTS ONLY public.tasks DROP CONSTRAINT IF EXISTS tasks_display_id_key;
+ALTER TABLE IF EXISTS ONLY public.segments DROP CONSTRAINT IF EXISTS segments_project_id_name_key;
+ALTER TABLE IF EXISTS ONLY public.segments DROP CONSTRAINT IF EXISTS segments_pkey;
+ALTER TABLE IF EXISTS ONLY public.projects DROP CONSTRAINT IF EXISTS projects_pkey;
+ALTER TABLE IF EXISTS ONLY public.projects DROP CONSTRAINT IF EXISTS projects_key_key;
+DROP TABLE IF EXISTS public.users;
+DROP TABLE IF EXISTS public.tasks;
+DROP TABLE IF EXISTS public.segments;
+DROP TABLE IF EXISTS public.projects;
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -89,26 +107,19 @@ CREATE TABLE public.users (
 -- Data for Name: projects; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.projects VALUES ('b62242b3-4c8d-4dea-a11b-0489a6460eca', 'K4', 'Kelompok 4 PBL', 4, 72, 'a6bce385-5d01-45ed-949e-98464f887a13', 1796616688143);
+INSERT INTO public.projects VALUES ('b62242b3-4c8d-4dea-a11b-0489a6460eca', 'K4', 'Kelompok 4 PBL', 10, 72, 'a6bce385-5d01-45ed-949e-98464f887a13', 1796616688143);
 
 
 --
 -- Data for Name: segments; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.segments VALUES ('57d11d95-a72d-48ed-8226-95e610dfb6ed', 'b62242b3-4c8d-4dea-a11b-0489a6460eca', 'To Do', 1, '2026-12-07 11:11:28.034827');
-INSERT INTO public.segments VALUES ('3c3c42e0-7399-4550-bd9c-472a14df7af4', 'b62242b3-4c8d-4dea-a11b-0489a6460eca', 'In Progress', 2, '2026-12-07 11:11:28.034827');
-INSERT INTO public.segments VALUES ('63fcd1b0-8f1e-4076-a140-0e5ecd9e7aca', 'b62242b3-4c8d-4dea-a11b-0489a6460eca', 'Done', 3, '2026-12-07 11:11:28.034827');
-INSERT INTO public.segments VALUES ('fafc00b9-1ff7-473f-90c8-6523535ebe16', 'b62242b3-4c8d-4dea-a11b-0489a6460eca', 'Telur', 4, '2026-12-09 17:25:15.612826');
 
 
 --
 -- Data for Name: tasks; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.tasks VALUES ('134c890d-31ae-48e7-909b-27271aa902da', 'b62242b3-4c8d-4dea-a11b-0489a6460eca', '57d11d95-a72d-48ed-8226-95e610dfb6ed', 1, 'K4-1', 'Rancangan Frontend & Backend', 'Menyusun form Java Swing dan koneksi JDBC', 'todo', 'urgent', 'a6bce385-5d01-45ed-949e-98464f887a13', 'a6bce385-5d01-45ed-949e-98464f887a13', NULL, '2026-12-07 11:11:28.034827');
-INSERT INTO public.tasks VALUES ('8a2df54a-6004-49b4-9d1c-d47cf577ac3a', 'b62242b3-4c8d-4dea-a11b-0489a6460eca', '3c3c42e0-7399-4550-bd9c-472a14df7af4', 2, 'K4-2', 'Integrasi Database PostgreSQL', 'Koneksi DBHelper dan uji CRUD', 'in_progress', 'high', 'a6bce385-5d01-45ed-949e-98464f887a13', 'a6bce385-5d01-45ed-949e-98464f887a13', NULL, '2026-12-07 11:11:28.034827');
-INSERT INTO public.tasks VALUES ('bfc176bb-207c-4210-9d83-7dbae9f8c2d4', 'b62242b3-4c8d-4dea-a11b-0489a6460eca', '63fcd1b0-8f1e-4076-a140-0e5ecd9e7aca', 3, 'K4-3', 'Setup Project Maven', 'Konfigurasi pom.xml dan driver PostgreSQL', 'done', 'medium', 'a6bce385-5d01-45ed-949e-98464f887a13', 'a6bce385-5d01-45ed-949e-98464f887a13', NULL, '2026-12-07 11:11:28.034827');
 
 
 --
@@ -242,5 +253,4 @@ ALTER TABLE ONLY public.tasks
 -- PostgreSQL database dump complete
 --
 
-\unrestrict XQMPXqT86Z0IUbkcw0c2TiJYvYpaYvChnkRX0f4dHuL65dg3SilPaRM9ig9fB6c
 
