@@ -8,6 +8,11 @@ import java.util.Map;
 import java.util.UUID;
 
 public class Task {
+    // [REVISI] Daftar kategori/status resmi. Dipakai bersama oleh halaman Segment dan Dashboard
+    // supaya nama status selalu sama dan angka di dashboard tersinkron.
+    public static final String[] STATUSES = { "Idea", "Todo", "In Progress", "Needs Review", "Done" };
+    public static final String[] PRIORITIES = { "LOW", "MEDIUM", "HIGH" };
+
     private UUID id;
     private UUID projectId;
     private UUID segmentId;
