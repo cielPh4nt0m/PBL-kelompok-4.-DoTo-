@@ -74,7 +74,7 @@ public class RegisterDoto extends JFrame {
 
         // Card Container Putih di Tengah
         UIComponents.RoundedPanel cardPanel = new UIComponents.RoundedPanel(28, Color.WHITE);
-        cardPanel.setPreferredSize(new Dimension(380, 550));
+        cardPanel.setPreferredSize(new Dimension(380, 475));
         cardPanel.setLayout(null);
 
         // 1. Judul & Subjudul Card
@@ -144,25 +144,10 @@ public class RegisterDoto extends JFrame {
         btnSubmit.addActionListener(e -> prosesRegister());
         cardPanel.add(btnSubmit);
 
-        // 7. Label "or"
-        JLabel lblOr = new JLabel("or", JLabel.CENTER);
-        lblOr.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        lblOr.setForeground(new Color(160, 174, 192));
-        lblOr.setBounds(35, 403, 310, 18);
-        cardPanel.add(lblOr);
-
-        // 8. Tombol Google SSO Modern
-        UIComponents.RoundedButton btnGoogle = new UIComponents.RoundedButton("G  Daftar dengan Google",
-                new Color(248, 250, 252));
-        btnGoogle.setForeground(new Color(51, 65, 85));
-        btnGoogle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnGoogle.setBounds(35, 428, 310, 38);
-        cardPanel.add(btnGoogle);
-
-        // 9. Tautan Bawah: "Already have an account? Sign in"
+        // 7. Tautan Bawah: "Already have an account? Sign in"
         JPanel bottomNav = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
         bottomNav.setOpaque(false);
-        bottomNav.setBounds(35, 485, 310, 30);
+        bottomNav.setBounds(35, 415, 310, 30);
 
         JLabel lblHaveAcc = new JLabel("Already have an account?");
         lblHaveAcc.setFont(new Font("Segoe UI", Font.PLAIN, 12));
