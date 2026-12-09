@@ -8,6 +8,11 @@ import java.util.Map;
 import java.util.UUID;
 
 public class Task {
+    // [REVISI] Daftar kategori/status resmi. Dipakai bersama oleh halaman Segment dan Dashboard
+    // supaya nama status selalu sama dan angka di dashboard tersinkron.
+    public static final String[] STATUSES = { "Idea", "Todo", "In Progress", "Needs Review", "Done" };
+    public static final String[] PRIORITIES = { "LOW", "MEDIUM", "HIGH" };
+
     private UUID id;
     private UUID projectId;
     private UUID segmentId;
@@ -298,5 +303,11 @@ public class Task {
         if (taskId == null) return false;
         String sql = "UPDATE tasks SET status = ?, status_changed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
         return DBHelper.executeQuery(sql, toDbStatus(uiStatus), taskId);
+    }
+
+    public static void updateBySegment(UUID segmentId, String title, String uiStatus) {
+        if (segmentId == null) return;
+        String sql = "UPDATE tasks SET title = ?, status = ? WHERE segment_id = ?";
+        DBHelper.executeQuery(sql, title, toDbStatus(uiStatus), segmentId);
     }
 }

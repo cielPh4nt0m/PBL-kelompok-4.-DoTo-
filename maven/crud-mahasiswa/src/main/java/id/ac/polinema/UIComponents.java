@@ -281,7 +281,11 @@ public class UIComponents {
         leftPanel.add(logoIcon);
         leftPanel.add(lblBrand);
 
+<<<<<<< HEAD
         String[] tabs = {"Welcome","Projects"};
+=======
+        String[] tabs = {"Welcome", "Projects"};
+>>>>>>> 9540473e6e3a027f910514dc117d3bdeb9a6d91e
         for (String tab : tabs) {
             boolean isActive = tab.equalsIgnoreCase(activeTab);
             RoundedButton btnTab = new RoundedButton(tab, isActive ? new Color(15, 23, 42) : new Color(0, 0, 0, 0));
@@ -302,6 +306,7 @@ public class UIComponents {
             leftPanel.add(btnTab);
         }
 
+<<<<<<< HEAD
         // Kanan: Avatar + Username + Log out
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
         rightPanel.setOpaque(false);
@@ -335,8 +340,9 @@ public class UIComponents {
         rightPanel.add(lblUser);
         rightPanel.add(btnLogout);
 
+=======
+>>>>>>> 9540473e6e3a027f910514dc117d3bdeb9a6d91e
         navBar.add(leftPanel, BorderLayout.WEST);
-        navBar.add(rightPanel, BorderLayout.EAST);
         return navBar;
     }
 
@@ -350,9 +356,12 @@ public class UIComponents {
                 currentFrame.dispose();
                 new ProjectsDoto(currentUser).setVisible(true);
                 break;
+<<<<<<< HEAD
             case "Calendar":
                 JOptionPane.showMessageDialog(currentFrame, "Halaman " + tab + " dapat ditambahkan berikutnya.");
                 break;
+=======
+>>>>>>> 9540473e6e3a027f910514dc117d3bdeb9a6d91e
             default:
                 break;
         }

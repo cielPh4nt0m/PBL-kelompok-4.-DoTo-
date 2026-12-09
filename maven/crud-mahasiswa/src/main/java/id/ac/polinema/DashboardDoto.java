@@ -14,7 +14,6 @@ import javax.swing.border.EmptyBorder;
 public class DashboardDoto extends JFrame {
 
     private final User currentUser;
-    private boolean sidebarCollapsed = false;
     private JPanel sidebarPanel;
     private final List<Project> projects;
     private final Map<String, Integer> statusCounts;
@@ -63,14 +62,7 @@ public class DashboardDoto extends JFrame {
         lblWelcome.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblWelcome.setForeground(UIComponents.TEXT_DARK);
 
-        UIComponents.RoundedButton btnNotif = new UIComponents.RoundedButton("🔔", new Color(248, 250, 252));
-        btnNotif.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 14));
-        btnNotif.setPreferredSize(new Dimension(36, 36));
-        btnNotif.setRadius(18);
-        btnNotif.addActionListener(e -> JOptionPane.showMessageDialog(this, "Belum ada notifikasi baru."));
-
         topHeader.add(lblWelcome, BorderLayout.WEST);
-        topHeader.add(btnNotif, BorderLayout.EAST);
 
         // Body Content
         JPanel contentBody = new JPanel();
@@ -78,55 +70,98 @@ public class DashboardDoto extends JFrame {
         contentBody.setLayout(new BoxLayout(contentBody, BoxLayout.Y_AXIS));
         contentBody.setBorder(new EmptyBorder(20, 0, 0, 0));
 
+        // 5 Kartu Status Ringkas dari database
+        JPanel statsRow = new JPanel(new GridLayout(1, 5, 14, 0));
+        statsRow.setOpaque(false);
+        statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
+        statsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // [REVISI] memakai daftar status yang sama dengan halaman Segment (Task.STATUSES)
+        String[] statusNames = Task.STATUSES;
         int totalTasks = 0;
-        for (int count : statusCounts.values()) {
+        for (String status : statusNames) {
+            int count = statusCounts.getOrDefault(status, 0);
             totalTasks += count;
+            statsRow.add(createStatCard(String.valueOf(count), status));
         }
+        contentBody.add(statsRow);
+
+        int doneCount = statusCounts.getOrDefault("Done", 0);
+        int percent = totalTasks > 0 ? (int) Math.round((doneCount * 100.0) / totalTasks) : 0;
+
+        // Progress Bar + Text X% done
+        JPanel progressRow = new JPanel(new BorderLayout(14, 0));
+        progressRow.setOpaque(false);
+        progressRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        progressRow.setBorder(new EmptyBorder(12, 0, 8, 0));
+        progressRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JProgressBar progressBar = new JProgressBar(0, 100);
+        progressBar.setValue(percent);
+        progressBar.setPreferredSize(new Dimension(0, 6));
+        progressBar.setBackground(new Color(226, 232, 240));
+        progressBar.setForeground(UIComponents.PINK_START);
+        progressBar.setBorderPainted(false);
+
+        JLabel lblProgressInfo = new JLabel(
+                percent + "% done · " + doneCount + " of " + totalTasks + " tasks assigned to you");
+        lblProgressInfo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblProgressInfo.setForeground(UIComponents.TEXT_MUTED);
+
+        JPanel barWrapper = new JPanel(new GridBagLayout());
+        barWrapper.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+        barWrapper.add(progressBar, gbc);
+
+        progressRow.add(barWrapper, BorderLayout.CENTER);
+        progressRow.add(lblProgressInfo, BorderLayout.EAST);
+        contentBody.add(progressRow);
 
         // Section: Progress per project
         JLabel lblSection = new JLabel("Progress per project");
         lblSection.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblSection.setForeground(UIComponents.TEXT_DARK);
-        lblSection.setBorder(new EmptyBorder(12, 0, 2, 0));
+        lblSection.setBorder(new EmptyBorder(12, 0, 14, 0));
         lblSection.setAlignmentX(Component.LEFT_ALIGNMENT);
         contentBody.add(lblSection);
-
-        String subText = totalTasks == 0
-                ? "No tasks assigned to you yet."
-                : "You have " + totalTasks + " active tasks across " + projects.size() + " projects.";
-        JLabel lblSectionSub = new JLabel(subText);
-        lblSectionSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblSectionSub.setForeground(UIComponents.TEXT_MUTED);
-        lblSectionSub.setBorder(new EmptyBorder(0, 0, 16, 0));
-        lblSectionSub.setAlignmentX(Component.LEFT_ALIGNMENT);
-        contentBody.add(lblSectionSub);
 
         // Ambil project pertama dari database untuk shortcut
         Project firstProject = projects.isEmpty() ? null : projects.get(0);
         String firstKey = firstProject != null ? firstProject.getKey() : "PRJ";
         String firstName = firstProject != null ? firstProject.getName() : "Project Board";
 
-        // 4 Kartu Shortcut Aksi
-        JPanel actionCardsRow = new JPanel(new GridLayout(1, 4, 16, 0));
+        // 2 Kartu Shortcut Aksi
+        JPanel actionCardsRow = new JPanel(new GridLayout(1, 2, 16, 0));
         actionCardsRow.setOpaque(false);
         actionCardsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 145));
         actionCardsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         actionCardsRow.add(createShortcutCard(
+<<<<<<< HEAD
                 firstKey, new Color(59, 130, 246), new Color(168, 85, 247),
                 firstName + " — Calendar",
                 () -> JOptionPane.showMessageDialog(this, "Membuka tampilan Calendar " + firstName)));
         actionCardsRow.add(createShortcutCard(
+=======
+>>>>>>> 9540473e6e3a027f910514dc117d3bdeb9a6d91e
                 firstKey, new Color(236, 72, 153), new Color(139, 92, 246),
                 firstName + " — Kanban Board",
                 () -> openKanban(firstProject)));
         actionCardsRow.add(createShortcutCard(
+<<<<<<< HEAD
                 "AI", new Color(219, 39, 119), new Color(147, 51, 234),
                 "AI Agent Assistant",
                 () -> JOptionPane.showMessageDialog(this, "Membuka AI Agent Assistant")));
         actionCardsRow.add(createShortcutCard(
                 "ALL", new Color(168, 85, 247), new Color(236, 72, 153),
                 "All Projects (" + projects.size() + ")",
+=======
+                "ALL", new Color(168, 85, 247), new Color(236, 72, 153),
+                "All Projects (" + projects.size() + ")",
+                "Manage all team projects →",
+>>>>>>> 9540473e6e3a027f910514dc117d3bdeb9a6d91e
                 () -> {
                     dispose();
                     new ProjectsDoto(currentUser).setVisible(true);
@@ -153,6 +188,8 @@ public class DashboardDoto extends JFrame {
             new ProjectsDoto(currentUser).setVisible(true);
             return;
         }
+        dispose();
+        new SegmentDoto(currentUser, project).setVisible(true);
     }
 
     private JPanel buildSidebar(String username, String email) {
@@ -227,9 +264,9 @@ public class DashboardDoto extends JFrame {
         topStack.add(Box.createVerticalStrut(14));
 
         // Sidebar Navigation Items
-        topStack.add(createSidebarNavItem("⊞  Project Dashboard", true, () -> {
+        topStack.add(createSidebarNavItem("Project Dashboard", true, () -> {
         }));
-        topStack.add(createSidebarNavItem("☰  Task List", false,
+        topStack.add(createSidebarNavItem("Task List", false,
                 () -> openKanban(projects.isEmpty() ? null : projects.get(0))));
 
         topStack.add(Box.createVerticalStrut(18));
@@ -245,20 +282,7 @@ public class DashboardDoto extends JFrame {
         lblProjHeader.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblProjHeader.setForeground(UIComponents.TEXT_DARK);
 
-        JButton btnAddProj = new JButton("+");
-        btnAddProj.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        btnAddProj.setForeground(UIComponents.TEXT_DARK);
-        btnAddProj.setContentAreaFilled(false);
-        btnAddProj.setBorderPainted(false);
-        btnAddProj.setFocusPainted(false);
-        btnAddProj.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnAddProj.addActionListener(e -> {
-            dispose();
-            new ProjectsDoto(currentUser).setVisible(true);
-        });
-
         projHeader.add(lblProjHeader, BorderLayout.WEST);
-        projHeader.add(btnAddProj, BorderLayout.EAST);
         topStack.add(projHeader);
         topStack.add(Box.createVerticalStrut(6));
 
@@ -275,20 +299,7 @@ public class DashboardDoto extends JFrame {
             }
         }
 
-        // Bottom Menu: Settings & Collapse
-        JPanel bottomStack = new JPanel();
-        bottomStack.setOpaque(false);
-        bottomStack.setLayout(new BoxLayout(bottomStack, BoxLayout.Y_AXIS));
-        bottomStack.add(createSidebarNavItem("⚙  Settings", false,
-                () -> JOptionPane.showMessageDialog(this, "Pengaturan Aplikasi")));
-        bottomStack.add(createSidebarNavItem("<  Collapse", false, () -> {
-            sidebarCollapsed = !sidebarCollapsed;
-            sidebarPanel.setPreferredSize(new Dimension(sidebarCollapsed ? 65 : 235, 0));
-            revalidate();
-        }));
-
         sidebar.add(topStack, BorderLayout.NORTH);
-        sidebar.add(bottomStack, BorderLayout.SOUTH);
         return sidebar;
     }
 

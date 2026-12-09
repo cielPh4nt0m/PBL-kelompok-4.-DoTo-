@@ -1,341 +1,346 @@
 package id.ac.polinema;
 
-    import id.ac.polinema.backend.Project;
-    import id.ac.polinema.backend.Segment;
-    import id.ac.polinema.backend.User;
-    import java.awt.*;
-    import java.util.List;
-    import javax.swing.*;
-    import javax.swing.border.EmptyBorder;
-    import javax.swing.table.DefaultTableModel;
+import id.ac.polinema.backend.Project;
+import id.ac.polinema.backend.Segment;
+import id.ac.polinema.backend.Task;
+import id.ac.polinema.backend.User;
+import java.awt.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
 
-    public class SegmentDoto extends JFrame {
+public class SegmentDoto extends JFrame {
 
-        private final User currentUser;
-        private JComboBox<Project> cmbProject;
-        private JLabel lblProjMeta;
-        private JPanel segmentsBoardPanel;
-        private UIComponents.RoundedTextField txtNewSegment;
-        private JTable tblSegment;
-        private DefaultTableModel tableModel;
-        private List<Segment> currentSegments;
+    private final User currentUser;
+    private Project currentProject;
+    private JLabel lblProjMeta;
+    private JPanel segmentsBoardPanel;
+    private UIComponents.RoundedTextField txtNewSegment;
+    private JTable tblSegment;
+    private DefaultTableModel tableModel;
+    private List<Segment> currentSegments;
 
-        public SegmentDoto() {
-            this(null);
-        }
 
-        public SegmentDoto(User user) {
-            this.currentUser = (user != null) ? user : User.findFirstUser();
+    public SegmentDoto() {
+        this(null, null);
+    }
 
-            setTitle("Doto - Kelola Segment Proyek");
-            setSize(1200, 720);
-            setMinimumSize(new Dimension(1000, 620));
-            setLocationRelativeTo(null);
-            setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    public SegmentDoto(User user) {
+        this(user, null);
+    }
 
-            UIComponents.PastelBackgroundPanel root = new UIComponents.PastelBackgroundPanel();
-            root.add(createSimpleNavBar(), BorderLayout.NORTH);
+    public SegmentDoto(User user, Project initialProject) {
+        this.currentUser = (user != null) ? user : User.findFirstUser();
 
-            JPanel bodyWrapper = new JPanel(new BorderLayout(0, 18));
-            bodyWrapper.setOpaque(false);
-            bodyWrapper.setBorder(new EmptyBorder(20, 48, 24, 48));
+        setTitle("Doto - Kelola Segment Proyek");
+        setSize(1200, 760);
+        setMinimumSize(new Dimension(1000, 680));
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-            // ================= HEADER PROYEK =================
-            JPanel headerPanel = new JPanel(new BorderLayout());
-            headerPanel.setOpaque(false);
+        UIComponents.PastelBackgroundPanel root = new UIComponents.PastelBackgroundPanel();
+        root.add(createSimpleNavBar(), BorderLayout.NORTH);
 
-            JPanel titleBlock = new JPanel();
-            titleBlock.setOpaque(false);
-            titleBlock.setLayout(new BoxLayout(titleBlock, BoxLayout.Y_AXIS));
+        JPanel bodyWrapper = new JPanel(new BorderLayout(0, 14));
+        bodyWrapper.setOpaque(false);
+        bodyWrapper.setBorder(new EmptyBorder(16, 40, 20, 40));
 
-            JLabel lblBreadcrumb = new JLabel("PROJECTS / SEGMENTS");
-            lblBreadcrumb.setFont(new Font("Segoe UI", Font.BOLD, 10));
-            lblBreadcrumb.setForeground(UIComponents.ACCENT_PINK);
+        // ================= HEADER PROYEK =================
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setOpaque(false);
 
-            JLabel lblTitle = new JLabel("Kelola Segment Proyek");
-            lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 24));
-            lblTitle.setForeground(UIComponents.TEXT_DARK);
+        JPanel titleBlock = new JPanel();
+        titleBlock.setOpaque(false);
+        titleBlock.setLayout(new BoxLayout(titleBlock, BoxLayout.Y_AXIS));
 
-            lblProjMeta = new JLabel("Pilih proyek untuk melihat dan mengelola kolom segment.");
-            lblProjMeta.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            lblProjMeta.setForeground(UIComponents.TEXT_MUTED);
+        JLabel lblBreadcrumb = new JLabel("PROJECTS / SEGMENTS");
+        lblBreadcrumb.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        lblBreadcrumb.setForeground(UIComponents.ACCENT_PINK);
 
-            titleBlock.add(lblBreadcrumb);
-            titleBlock.add(lblTitle);
-            titleBlock.add(lblProjMeta);
+        JLabel lblTitle = new JLabel("Kelola Segment Proyek");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblTitle.setForeground(UIComponents.TEXT_DARK);
 
-            // Selector Project di Kanan Atas
-            JPanel projectSelectPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
-            projectSelectPanel.setOpaque(false);
+        lblProjMeta = new JLabel("Pilih proyek untuk melihat dan mengelola kolom segment.");
+        lblProjMeta.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblProjMeta.setForeground(UIComponents.TEXT_MUTED);
 
-            JLabel lblPilih = new JLabel("Project:");
-            lblPilih.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lblPilih.setForeground(UIComponents.TEXT_DARK);
+        titleBlock.add(lblBreadcrumb);
+        titleBlock.add(lblTitle);
+        titleBlock.add(lblProjMeta);
 
-            cmbProject = new JComboBox<>();
-            cmbProject.setPreferredSize(new Dimension(240, 34));
-            cmbProject.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            cmbProject.setRenderer(new DefaultListCellRenderer() {
-                @Override
-                public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                        boolean isSelected, boolean cellHasFocus) {
-                    super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                    if (value instanceof Project p) {
-                        setText(p.getKey() + " — " + p.getName());
-                    }
-                    return this;
-                }
-            });
-            cmbProject.addActionListener(e -> reloadSegments());
+        headerPanel.add(titleBlock, BorderLayout.WEST);
 
-            UIComponents.RoundedButton btnBukaBoard = new UIComponents.RoundedButton("Buka Board",
-                    new Color(216, 180, 254, 160));
-            btnBukaBoard.setForeground(new Color(126, 34, 206));
-            btnBukaBoard.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            btnBukaBoard.setBorder(new EmptyBorder(7, 14, 7, 14));
-            btnBukaBoard.addActionListener(e -> {
-            });
+        // ================= BOARD KARTU SEGMENT =================
+        segmentsBoardPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
+        segmentsBoardPanel.setOpaque(false);
 
-            projectSelectPanel.add(lblPilih);
-            projectSelectPanel.add(cmbProject);
-            projectSelectPanel.add(btnBukaBoard);
+        JScrollPane scrollCards = new JScrollPane(segmentsBoardPanel);
+        scrollCards.setOpaque(false);
+        scrollCards.getViewport().setOpaque(false);
+        scrollCards.setBorder(null);
+        scrollCards.setPreferredSize(new Dimension(0, 255));
+        scrollCards.getHorizontalScrollBar().setUnitIncrement(16);
 
-            headerPanel.add(titleBlock, BorderLayout.WEST);
-            headerPanel.add(projectSelectPanel, BorderLayout.EAST);
+        // ================= TABEL RINGKASAN SEGMENT (kiri bawah) =================
+        UIComponents.RoundedPanel tableCard = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 195));
+        tableCard.setBorderColor(new Color(255, 255, 255, 230));
+        tableCard.setLayout(new BorderLayout(0, 10));
+        tableCard.setBorder(new EmptyBorder(14, 16, 14, 16));
 
-            // ================= BOARD KART T =================
-            segmentsBoardPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
-            segmentsBoardPanel.setOpaque(false);
+        JLabel lblTableTitle = new JLabel("Daftar Segment Aktif");
+        lblTableTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblTableTitle.setForeground(UIComponents.TEXT_DARK);
 
-            JScrollPane scrollCards = new JScrollPane(segmentsBoardPanel);
-            scrollCards.setOpaque(false);
-            scrollCards.getViewport().setOpaque(false);
-            scrollCards.setBorder(null);
-            scrollCards.setPreferredSize(new Dimension(0, 230));
-            scrollCards.getHorizontalScrollBar().setUnitIncrement(16);
+        String[] cols = {"No", "Posisi", "Nama Segment", "ID Segment"};
+        tableModel = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tblSegment = new JTable(tableModel);
+        tblSegment.setRowHeight(26);
+        tblSegment.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        tblSegment.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
 
-            // ================= TABEL RINGKASAN SEGMENT =================
-            UIComponents.RoundedPanel tableCard = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 195));
-            tableCard.setBorderColor(new Color(255, 255, 255, 230));
-            tableCard.setLayout(new BorderLayout(0, 10));
-            tableCard.setBorder(new EmptyBorder(16, 18, 16, 18));
+        JScrollPane tableScroll = new JScrollPane(tblSegment);
+        tableScroll.setBorder(BorderFactory.createLineBorder(new Color(226, 232, 240)));
 
-            JLabel lblTableTitle = new JLabel("Daftar Segment Aktif");
-            lblTableTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
-            lblTableTitle.setForeground(UIComponents.TEXT_DARK);
+        tableCard.add(lblTableTitle, BorderLayout.NORTH);
+        tableCard.add(tableScroll, BorderLayout.CENTER);
 
-            String[] cols = {"No", "Posisi", "Nama Segment", "ID Segment"};
-            tableModel = new DefaultTableModel(cols, 0) {
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
-            tblSegment = new JTable(tableModel);
-            tblSegment.setRowHeight(28);
-            tblSegment.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            tblSegment.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
+        // ================= BAGIAN BAWAH: HANYA DAFTAR SEGMENT AKTIF =================
+        JPanel centerPanel = new JPanel(new BorderLayout(0, 14));
+        centerPanel.setOpaque(false);
+        centerPanel.add(scrollCards, BorderLayout.NORTH);
+        centerPanel.add(tableCard, BorderLayout.CENTER);
 
-            JScrollPane tableScroll = new JScrollPane(tblSegment);
-            tableScroll.setBorder(BorderFactory.createLineBorder(new Color(226, 232, 240)));
+        bodyWrapper.add(headerPanel, BorderLayout.NORTH);
+        bodyWrapper.add(centerPanel, BorderLayout.CENTER);
 
-            tableCard.add(lblTableTitle, BorderLayout.NORTH);
-            tableCard.add(tableScroll, BorderLayout.CENTER);
+        root.add(bodyWrapper, BorderLayout.CENTER);
+        setContentPane(root);
 
-            JPanel centerPanel = new JPanel(new BorderLayout(0, 16));
-            centerPanel.setOpaque(false);
-            centerPanel.add(scrollCards, BorderLayout.NORTH);
-            centerPanel.add(tableCard, BorderLayout.CENTER);
+        loadProjects(initialProject);
+    }
 
-            bodyWrapper.add(headerPanel, BorderLayout.NORTH);
-            bodyWrapper.add(centerPanel, BorderLayout.CENTER);
-
-            root.add(bodyWrapper, BorderLayout.CENTER);
-            setContentPane(root);
-
-            loadProjects();
-        }
-
-        private void loadProjects() {
-            cmbProject.removeAllItems();
+    private void loadProjects(Project initialProject) {
+        if (initialProject != null) {
+            this.currentProject = initialProject;
+        } else {
             List<Project> projects = Project.getAll();
-            for (Project p : projects) {
-                cmbProject.addItem(p);
-            }
-            reloadSegments();
+            this.currentProject = projects.isEmpty() ? null : projects.get(0);
         }
+        reloadSegments();
+    }
 
-        private void reloadSegments() {
-            segmentsBoardPanel.removeAll();
-            tableModel.setRowCount(0);
+    private void reloadSegments() {
+        segmentsBoardPanel.removeAll();
+        tableModel.setRowCount(0);
 
-            Project selected = (Project) cmbProject.getSelectedItem();
-            if (selected == null) {
-                lblProjMeta.setText("Belum ada project di database.");
-                segmentsBoardPanel.revalidate();
-                segmentsBoardPanel.repaint();
-                return;
-            }
-
-            currentSegments = Segment.getByProject(selected.getId());
-            lblProjMeta.setText("Project " + selected.getKey() + " (" + selected.getName() + ") — "
-                    + currentSegments.size() + " segment aktif.");
-
-            int no = 1;
-            for (Segment seg : currentSegments) {
-                segmentsBoardPanel.add(buildSegmentCard(seg));
-                tableModel.addRow(new Object[]{
-                    no++,
-                    seg.getPosition(),
-                    seg.getName(),
-                    seg.getId() != null ? seg.getId().toString() : "-"
-                });
-            }
-
-            // Kartu paling kanan: Add segment (persis tampilan web DoTo)
-            segmentsBoardPanel.add(buildAddSegmentCard(selected));
-
+        Project selected = currentProject;
+        if (selected == null) {
+            currentSegments = Collections.emptyList();
+            lblProjMeta.setText("Belum ada project di database.");
             segmentsBoardPanel.revalidate();
             segmentsBoardPanel.repaint();
+            return;
         }
 
-        private JPanel buildSegmentCard(Segment seg) {
-            UIComponents.RoundedPanel card = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 185));
-            card.setBorderColor(new Color(255, 255, 255, 230));
-            card.setPreferredSize(new Dimension(240, 190));
-            card.setLayout(new BorderLayout(0, 10));
-            card.setBorder(new EmptyBorder(16, 16, 16, 16));
+        List<Segment> loadedSegments = Segment.getByProject(selected.getId());
+        currentSegments = loadedSegments != null ? loadedSegments : Collections.<Segment>emptyList();
+        lblProjMeta.setText("Project " + selected.getKey() + " (" + selected.getName() + ") — "
+                + currentSegments.size() + " segment aktif.");
 
-            // Bagian Atas: Nama Segment & Badge Posisi
-            JPanel top = new JPanel(new BorderLayout());
-            top.setOpaque(false);
-
-            JLabel lblName = new JLabel(seg.getName());
-            lblName.setFont(new Font("Segoe UI", Font.BOLD, 15));
-            lblName.setForeground(UIComponents.TEXT_DARK);
-
-            UIComponents.RoundedPanel posBadge = new UIComponents.RoundedPanel(10, new Color(241, 245, 249));
-            posBadge.setBorder(new EmptyBorder(3, 8, 3, 8));
-            JLabel lblPos = new JLabel("#" + seg.getPosition());
-            lblPos.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            lblPos.setForeground(UIComponents.TEXT_MUTED);
-            posBadge.add(lblPos);
-
-            top.add(lblName, BorderLayout.WEST);
-            top.add(posBadge, BorderLayout.EAST);
-
-            // Info tengah
-            JLabel lblInfo = new JLabel("<html>Kolom alur kerja Kanban pada proyek ini.</html>");
-            lblInfo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-            lblInfo.setForeground(UIComponents.TEXT_MUTED);
-
-            // Tombol Edit & Hapus di Bawah
-            JPanel actions = new JPanel(new GridLayout(1, 2, 8, 0));
-            actions.setOpaque(false);
-
-            UIComponents.RoundedButton btnEdit = new UIComponents.RoundedButton("Edit", new Color(224, 242, 254));
-            btnEdit.setForeground(new Color(3, 105, 161));
-            btnEdit.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            btnEdit.addActionListener(e -> showEditDialog(seg));
-
-            UIComponents.RoundedButton btnHapus = new UIComponents.RoundedButton("Hapus", new Color(254, 226, 226));
-            btnHapus.setForeground(new Color(185, 28, 28));
-            btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            btnHapus.addActionListener(e -> hapusSegment(seg));
-
-            actions.add(btnEdit);
-            actions.add(btnHapus);
-
-            card.add(top, BorderLayout.NORTH);
-            card.add(lblInfo, BorderLayout.CENTER);
-            card.add(actions, BorderLayout.SOUTH);
-            return card;
+        int no = 1;
+        for (Segment seg : currentSegments) {
+            segmentsBoardPanel.add(buildSegmentCard(seg));
+            tableModel.addRow(new Object[]{
+                no++,
+                seg.getPosition(),
+                seg.getName(),
+                seg.getId() != null ? seg.getId().toString() : "-"
+            });
         }
 
-        private JPanel buildAddSegmentCard(Project selectedProject) {
-            UIComponents.RoundedPanel addCard = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 165));
-            addCard.setBorderColor(new Color(255, 255, 255, 225));
-            addCard.setPreferredSize(new Dimension(245, 190));
-            addCard.setLayout(new BoxLayout(addCard, BoxLayout.Y_AXIS));
-            addCard.setBorder(new EmptyBorder(16, 16, 16, 16));
+        // Kartu paling kanan: Add segment.
+        segmentsBoardPanel.add(buildAddSegmentCard(selected));
+        segmentsBoardPanel.revalidate();
+        segmentsBoardPanel.repaint();
 
-            JLabel lblAdd = new JLabel("Add segment");
-            lblAdd.setFont(new Font("Segoe UI", Font.BOLD, 13));
-            lblAdd.setForeground(UIComponents.TEXT_DARK);
-            lblAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
+    }
 
-            txtNewSegment = new UIComponents.RoundedTextField("New segment");
-            txtNewSegment.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-            txtNewSegment.setAlignmentX(Component.LEFT_ALIGNMENT);
+    private JPanel buildSegmentCard(Segment seg) {
+        UIComponents.RoundedPanel card = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 185));
+        card.setBorderColor(new Color(255, 255, 255, 230));
+        card.setPreferredSize(new Dimension(240, 190));
+        card.setLayout(new BorderLayout(0, 10));
+        card.setBorder(new EmptyBorder(16, 16, 16, 16));
 
-            UIComponents.GradientButton btnAdd = new UIComponents.GradientButton(
-                    "Add segment", UIComponents.PINK_START, UIComponents.PINK_END);
-            btnAdd.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-            btnAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
-            btnAdd.addActionListener(e -> {
-                String name = txtNewSegment.getText().trim();
-                if (name.isEmpty()) {
-                    JOptionPane.showMessageDialog(this, "Nama segment wajib diisi!");
+        // Bagian Atas: Nama Segment & Badge Posisi
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+
+        JLabel lblName = new JLabel(seg.getName());
+        lblName.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblName.setForeground(UIComponents.TEXT_DARK);
+
+        UIComponents.RoundedPanel posBadge = new UIComponents.RoundedPanel(10, new Color(241, 245, 249));
+        posBadge.setBorder(new EmptyBorder(3, 8, 3, 8));
+        JLabel lblPos = new JLabel("#" + seg.getPosition());
+        lblPos.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lblPos.setForeground(UIComponents.TEXT_MUTED);
+        posBadge.add(lblPos);
+
+        top.add(lblName, BorderLayout.WEST);
+        top.add(posBadge, BorderLayout.EAST);
+
+        // Info tengah
+        JLabel lblInfo = new JLabel("<html>Kolom alur kerja Kanban pada proyek ini.</html>");
+        lblInfo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblInfo.setForeground(UIComponents.TEXT_MUTED);
+
+        // Tombol Edit & Hapus di Bawah
+        JPanel actions = new JPanel(new GridLayout(1, 2, 8, 0));
+        actions.setOpaque(false);
+
+        UIComponents.RoundedButton btnEdit = new UIComponents.RoundedButton("Edit", new Color(224, 242, 254));
+        btnEdit.setForeground(new Color(3, 105, 161));
+        btnEdit.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnEdit.addActionListener(e -> showEditDialog(seg));
+
+        UIComponents.RoundedButton btnHapus = new UIComponents.RoundedButton("Hapus", new Color(254, 226, 226));
+        btnHapus.setForeground(new Color(185, 28, 28));
+        btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnHapus.addActionListener(e -> hapusSegment(seg));
+
+        actions.add(btnEdit);
+        actions.add(btnHapus);
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(lblInfo, BorderLayout.CENTER);
+        card.add(actions, BorderLayout.SOUTH);
+        return card;
+    }
+
+    private JPanel buildAddSegmentCard(Project selectedProject) {
+        UIComponents.RoundedPanel addCard = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 165));
+        addCard.setBorderColor(new Color(255, 255, 255, 225));
+        addCard.setPreferredSize(new Dimension(245, 235));
+        addCard.setLayout(new BoxLayout(addCard, BoxLayout.Y_AXIS));
+        addCard.setBorder(new EmptyBorder(14, 16, 14, 16));
+
+        JLabel lblAdd = new JLabel("Tambah Segment");
+        lblAdd.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblAdd.setForeground(UIComponents.TEXT_DARK);
+        lblAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        txtNewSegment = new UIComponents.RoundedTextField("Judul");
+        txtNewSegment.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        txtNewSegment.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblKategori = new JLabel("Kategori:");
+        lblKategori.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblKategori.setForeground(UIComponents.TEXT_MUTED);
+        lblKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        String[] kategoriOpts = {"Idea", "Todo", "In Progress", "Needs Review", "Done"};
+        JComboBox<String> cmbKategori = new JComboBox<>(kategoriOpts);
+        cmbKategori.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        cmbKategori.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        cmbKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        UIComponents.GradientButton btnAdd = new UIComponents.GradientButton(
+                "Add segment", UIComponents.PINK_START, UIComponents.PINK_END);
+        btnAdd.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        btnAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnAdd.addActionListener(e -> {
+            String judul = txtNewSegment.getText().trim();
+            if (judul.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Judul wajib diisi!");
+                return;
+            }
+            String kategori = (String) cmbKategori.getSelectedItem();
+            String fullName = judul + " (" + kategori + ")";
+            UUID segId = Segment.createAndGetId(selectedProject.getId(), fullName);
+            if (segId != null) {
+                UUID uid = currentUser != null ? currentUser.getId() : null;
+                Task.create(selectedProject.getId(), selectedProject.getKey(), segId, judul, "medium", kategori, uid, uid);
+                txtNewSegment.setText("");
+                reloadSegments();
+            } else {
+                JOptionPane.showMessageDialog(this, "Gagal menambah segment & task.", "Gagal", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        addCard.add(lblAdd);
+        addCard.add(Box.createVerticalStrut(8));
+        addCard.add(txtNewSegment);
+        addCard.add(Box.createVerticalStrut(8));
+        addCard.add(lblKategori);
+        addCard.add(Box.createVerticalStrut(4));
+        addCard.add(cmbKategori);
+        addCard.add(Box.createVerticalStrut(10));
+        addCard.add(btnAdd);
+        return addCard;
+    }
+
+    private void showEditDialog(Segment seg) {
+        JTextField txtNama = new JTextField(seg.getName());
+        JTextField txtPosisi = new JTextField(String.valueOf(seg.getPosition()));
+        String[] kategoriOpts = {"Idea", "Todo", "In Progress", "Needs Review", "Done"};
+        JComboBox<String> cmbKategori = new JComboBox<>(kategoriOpts);
+
+        Object[] fields = {
+            "Judul:", txtNama,
+            "Kategori:", cmbKategori,
+            "Urutan Posisi:", txtPosisi
+        };
+
+        int opt = JOptionPane.showConfirmDialog(this, fields, "Edit Segment", JOptionPane.OK_CANCEL_OPTION);
+        if (opt == JOptionPane.OK_OPTION) {
+            try {
+                String newName = txtNama.getText().trim();
+                if (newName.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Judul wajib diisi!");
                     return;
                 }
-                String res = Segment.create(selectedProject.getId(), name);
+                String kategori = (String) cmbKategori.getSelectedItem();
+                String cleanJudul = newName.replaceAll("\\s*\\((Idea|Todo|In Progress|Needs Review|Done)\\)$", "");
+                newName = cleanJudul + " (" + kategori + ")";
+                int newPos = Integer.parseInt(txtPosisi.getText().trim());
+                String res = Segment.update(seg.getId(), newName, newPos);
                 if ("SUCCESS".equals(res)) {
-                    txtNewSegment.setText("");
+                    Task.updateBySegment(seg.getId(), cleanJudul, kategori);
                     reloadSegments();
                 } else {
                     JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
                 }
-            });
-
-            addCard.add(lblAdd);
-            addCard.add(Box.createVerticalStrut(12));
-            addCard.add(txtNewSegment);
-            addCard.add(Box.createVerticalStrut(12));
-            addCard.add(btnAdd);
-            return addCard;
-        }
-
-        private void showEditDialog(Segment seg) {
-            JTextField txtNama = new JTextField(seg.getName());
-            JTextField txtPosisi = new JTextField(String.valueOf(seg.getPosition()));
-
-            Object[] fields = {
-                "Nama Segment:", txtNama,
-                "Urutan Posisi:", txtPosisi
-            };
-
-            int opt = JOptionPane.showConfirmDialog(this, fields, "Edit Segment", JOptionPane.OK_CANCEL_OPTION);
-            if (opt == JOptionPane.OK_OPTION) {
-                try {
-                    String newName = txtNama.getText().trim();
-                    int newPos = Integer.parseInt(txtPosisi.getText().trim());
-                    String res = Segment.update(seg.getId(), newName, newPos);
-                    if ("SUCCESS".equals(res)) {
-                        reloadSegments();
-                    } else {
-                        JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
-                    }
-                } catch (NumberFormatException ex) {
-                    JOptionPane.showMessageDialog(this, "Posisi harus berupa angka!");
-                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Posisi harus berupa angka!");
             }
         }
+    }
 
-        private void hapusSegment(Segment seg) {
-            int confirm = JOptionPane.showConfirmDialog(
-                    this,
-                    "Yakin menghapus segment \"" + seg.getName() + "\"?",
-                    "Konfirmasi Hapus",
-                    JOptionPane.YES_NO_OPTION);
-            if (confirm == JOptionPane.YES_OPTION) {
-                String res = Segment.delete(seg.getId());
-                if ("SUCCESS".equals(res)) {
-                    reloadSegments();
-                } else {
-                    JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
-                }
+    private void hapusSegment(Segment seg) {
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Yakin menghapus segment \"" + seg.getName() + "\"?",
+                "Konfirmasi Hapus",
+                JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            String res = Segment.delete(seg.getId());
+            if ("SUCCESS".equals(res)) {
+                reloadSegments();
+            } else {
+                JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
             }
         }
+    }
 
     private JPanel createSimpleNavBar() {
         UIComponents.RoundedPanel navBar = new UIComponents.RoundedPanel(0, new Color(255, 255, 255, 165));
@@ -381,6 +386,6 @@ package id.ac.polinema;
     }
 
     public static void main(String[] args) {
-            SwingUtilities.invokeLater(() -> new SegmentDoto().setVisible(true));
-        }
+        SwingUtilities.invokeLater(() -> new SegmentDoto().setVisible(true));
     }
+}
