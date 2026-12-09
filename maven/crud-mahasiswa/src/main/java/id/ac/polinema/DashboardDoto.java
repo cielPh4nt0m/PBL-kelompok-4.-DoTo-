@@ -62,14 +62,7 @@ public class DashboardDoto extends JFrame {
         lblWelcome.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblWelcome.setForeground(UIComponents.TEXT_DARK);
 
-        UIComponents.RoundedButton btnNotif = new UIComponents.RoundedButton("🔔", new Color(248, 250, 252));
-        btnNotif.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 14));
-        btnNotif.setPreferredSize(new Dimension(36, 36));
-        btnNotif.setRadius(18);
-        btnNotif.addActionListener(e -> JOptionPane.showMessageDialog(this, "Belum ada notifikasi baru."));
-
         topHeader.add(lblWelcome, BorderLayout.WEST);
-        topHeader.add(btnNotif, BorderLayout.EAST);
 
         // Body Content
         JPanel contentBody = new JPanel();
@@ -130,19 +123,9 @@ public class DashboardDoto extends JFrame {
         JLabel lblSection = new JLabel("Progress per project");
         lblSection.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblSection.setForeground(UIComponents.TEXT_DARK);
-        lblSection.setBorder(new EmptyBorder(12, 0, 2, 0));
+        lblSection.setBorder(new EmptyBorder(12, 0, 14, 0));
         lblSection.setAlignmentX(Component.LEFT_ALIGNMENT);
         contentBody.add(lblSection);
-
-        String subText = totalTasks == 0
-                ? "No tasks assigned to you yet."
-                : "You have " + totalTasks + " active tasks across " + projects.size() + " projects.";
-        JLabel lblSectionSub = new JLabel(subText);
-        lblSectionSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblSectionSub.setForeground(UIComponents.TEXT_MUTED);
-        lblSectionSub.setBorder(new EmptyBorder(0, 0, 16, 0));
-        lblSectionSub.setAlignmentX(Component.LEFT_ALIGNMENT);
-        contentBody.add(lblSectionSub);
 
         // Ambil project pertama dari database untuk shortcut
         Project firstProject = projects.isEmpty() ? null : projects.get(0);
