@@ -11,6 +11,7 @@ import {
   initProfilePage,
   initSettingsPage,
 } from './pages/profile-settings.js';
+import { renderDashboardViews } from './dashboard-views.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -504,6 +505,8 @@ function initWelcomePage() {
           </a>
         </div>
       `;
+      dash.insertAdjacentHTML('beforeend', '<div id="dashViews"></div>');
+renderDashboardViews(document.getElementById('dashViews'));
       return;
     }
     const mine = DotoTasks.mine();

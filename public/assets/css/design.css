@@ -1291,3 +1291,85 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   .segment-col, .task-card { animation: none; }
   .task-card, .status-group, .btn, .btn-ghost, .btn-danger, select { transition: none; }
 }
+
+
+/* =========================================================
+   11. Dashboard: ringkasan database (read-only, 4 view)
+   ========================================================= */
+/* Tempel di AKHIR public/assets/css/design.css.
+   Memakai token & kelas asli: .g1/.g2/.lift, .project-card .key, .chip, .pill.<prioritas>,
+   .avatar, .mono, .track, .cal-empty, .s-<status> (--c), --mute/--ink/--accent/--divider/--field-bg.
+   Tema gelap otomatis ikut karena hanya memakai token. Selector baru semuanya .dv-* */
+.dv { margin-top: 36px; }
+.dv-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.dv-head h2 { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -.012em; }
+.dv-loading { padding: 24px; text-align: center; color: var(--mute); }
+
+.dv-grid-top { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 14px; align-items: stretch; }
+.dv-projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.dv-grid-bottom { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+
+.dv-card { position: relative; }
+.dv-panel { padding: 18px; }
+.dv-panel h3 { margin: 0 0 12px; font-size: .95rem; font-weight: 600; }
+
+/* Kartu proyek (mewarisi .project-card .key / h3 yang sudah ada) */
+.dv-card h3 { display: inline-block; vertical-align: middle; margin: 0 0 12px 8px; max-width: calc(100% - 110px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-card .key { vertical-align: middle; }
+.dv-pct { position: absolute; top: 20px; right: 18px; font-style: normal; font-weight: 700; font-size: .95rem; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.dv-stack { display: flex; height: 9px; gap: 2px; border-radius: 999px; overflow: hidden; background: var(--field-bg); }
+.dv-seg { display: block; min-width: 0; background: var(--c, var(--mute)); }
+.dv-counts { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 10px; padding: 0; text-align: center; }
+.dv-counts li { color: var(--c); }
+.dv-counts b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.dv-counts span { font-size: .64rem; font-weight: 600; opacity: .85; }
+.dv-meta { display: flex; gap: 12px; padding-top: 10px; border-top: 1px solid var(--divider-soft); font-size: .72rem; color: var(--mute); }
+
+/* Beban kerja */
+.dv-work { padding: 18px; display: flex; flex-direction: column; }
+.dv-eyebrow { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.dv-big { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 10px; }
+.dv-big b { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.dv-big span { font-size: .85rem; color: var(--mute); }
+.dv-hot { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 600; color: var(--mute); background: var(--chip-bg); border: 1px solid var(--divider); }
+.dv-hot.on { color: var(--p-urgent); background: color-mix(in srgb, var(--p-urgent) 14%, transparent); border-color: color-mix(in srgb, var(--p-urgent) 35%, transparent); }
+.dv-bars { margin-top: auto; padding-top: 16px; display: grid; gap: 10px; }
+.dv-bar { display: grid; grid-template-columns: 90px 1fr 24px; gap: 8px; align-items: center; font-size: .76rem; color: var(--mute); }
+.dv-bar b { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dv-fill { height: 100%; border-radius: 8px; background: var(--c, var(--accent)); transition: width .4s; }
+
+/* Tabel (read-only) */
+.dv-scroll { overflow-x: auto; }
+.dv-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.dv-table th { text-align: left; padding: 0 10px 8px; font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.dv-table td { padding: 10px; border-top: 1px solid var(--divider-soft); vertical-align: middle; }
+.dv-table tbody tr:hover { background: color-mix(in srgb, var(--mute) 8%, transparent); }
+.dv-title { font-weight: 600; }
+.dv-title small { display: block; margin-top: 2px; font-weight: 400; font-size: .7rem; color: var(--mute); }
+.dv-time { color: var(--mute); white-space: nowrap; }
+.dv-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; color: var(--c, var(--mute)); background: color-mix(in srgb, var(--c, var(--mute)) 15%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--mute)) 35%, transparent); }
+
+/* Feed aktivitas */
+.dv-feed { list-style: none; margin: 0; padding: 0; }
+.dv-feed li { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--divider-soft); }
+.dv-feed li:first-child { border-top: 0; padding-top: 0; }
+.dv-feed p { margin: 0; font-size: .82rem; }
+.dv-feed small { font-size: .7rem; color: var(--mute); }
+.dv-chan { padding: 2px 9px; border-radius: 999px; font-size: .64rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-family: var(--font-mono, ui-monospace, monospace); color: var(--chip-text); background: var(--chip-bg); border: 1px solid var(--divider); }
+.dv-chan-cli { color: var(--s-todo); }
+.dv-chan-agent { color: var(--s-idea); }
+.dv-chan-sql { color: var(--s-in_progress); }
+
+/* Shortcut kanan bawah */
+.dv-shortcuts { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.dv-short { position: relative; display: grid; gap: 2px; min-width: 150px; padding: 12px 38px 12px 16px; color: inherit; text-decoration: none; }
+.dv-short strong { font-size: .88rem; }
+.dv-short span { font-size: .72rem; color: var(--mute); }
+.dv-short i { position: absolute; right: 14px; top: 12px; font-style: normal; color: var(--accent-text); }
+
+@media (max-width: 900px) {
+  .dv-grid-top, .dv-grid-bottom { grid-template-columns: 1fr; }
+  .dv-hide-sm { display: none; }
+  .dv-shortcuts { justify-content: stretch; }
+  .dv-short { flex: 1 1 140px; }
+}
