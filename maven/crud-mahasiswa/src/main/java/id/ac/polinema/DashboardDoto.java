@@ -14,7 +14,6 @@ import javax.swing.border.EmptyBorder;
 public class DashboardDoto extends JFrame {
 
     private final User currentUser;
-    private boolean sidebarCollapsed = false;
     private JPanel sidebarPanel;
     private final List<Project> projects;
     private final Map<String, Integer> statusCounts;
