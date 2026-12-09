@@ -149,17 +149,12 @@ public class DashboardDoto extends JFrame {
         String firstKey = firstProject != null ? firstProject.getKey() : "PRJ";
         String firstName = firstProject != null ? firstProject.getName() : "Project Board";
 
-        // 3 Kartu Shortcut Aksi
-        JPanel actionCardsRow = new JPanel(new GridLayout(1, 3, 16, 0));
+        // 2 Kartu Shortcut Aksi
+        JPanel actionCardsRow = new JPanel(new GridLayout(1, 2, 16, 0));
         actionCardsRow.setOpaque(false);
         actionCardsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 165));
         actionCardsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        actionCardsRow.add(createShortcutCard(
-                firstKey, new Color(59, 130, 246), new Color(168, 85, 247),
-                firstName + " — Calendar",
-                "See task deadlines on the calendar, upcoming schedule, and filter by team member →",
-                () -> JOptionPane.showMessageDialog(this, "Membuka tampilan Calendar " + firstName)));
         actionCardsRow.add(createShortcutCard(
                 firstKey, new Color(236, 72, 153), new Color(139, 92, 246),
                 firstName + " — Kanban Board",
