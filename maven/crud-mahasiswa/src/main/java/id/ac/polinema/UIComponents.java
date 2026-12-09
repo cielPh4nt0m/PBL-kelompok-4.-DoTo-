@@ -281,7 +281,7 @@ public class UIComponents {
         leftPanel.add(logoIcon);
         leftPanel.add(lblBrand);
 
-        String[] tabs = {"Welcome", "Projects", "AI", "Tokens"};
+        String[] tabs = {"Welcome", "Projects"};
         for (String tab : tabs) {
             boolean isActive = tab.equalsIgnoreCase(activeTab);
             RoundedButton btnTab = new RoundedButton(tab, isActive ? new Color(15, 23, 42) : new Color(0, 0, 0, 0));
@@ -315,13 +315,6 @@ public class UIComponents {
             case "Projects":
                 currentFrame.dispose();
                 new ProjectsDoto(currentUser).setVisible(true);
-                break;
-            case "Tokens":
-                currentFrame.dispose();
-                new ApiTokensDoto(currentUser).setVisible(true);
-                break;
-            case "AI":
-                JOptionPane.showMessageDialog(currentFrame, "Halaman " + tab + " dapat ditambahkan berikutnya.");
                 break;
             default:
                 break;

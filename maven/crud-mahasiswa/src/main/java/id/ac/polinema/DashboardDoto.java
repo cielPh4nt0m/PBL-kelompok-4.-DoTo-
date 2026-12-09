@@ -150,8 +150,8 @@ public class DashboardDoto extends JFrame {
         String firstKey = firstProject != null ? firstProject.getKey() : "PRJ";
         String firstName = firstProject != null ? firstProject.getName() : "Project Board";
 
-        // 4 Kartu Shortcut Aksi
-        JPanel actionCardsRow = new JPanel(new GridLayout(1, 4, 16, 0));
+        // 3 Kartu Shortcut Aksi
+        JPanel actionCardsRow = new JPanel(new GridLayout(1, 3, 16, 0));
         actionCardsRow.setOpaque(false);
         actionCardsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 165));
         actionCardsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -167,14 +167,9 @@ public class DashboardDoto extends JFrame {
                 "Manage segment columns, task cards, and activity history →",
                 () -> openKanban(firstProject)));
         actionCardsRow.add(createShortcutCard(
-                "AI", new Color(219, 39, 119), new Color(147, 51, 234),
-                "AI Agent Assistant",
-                "Create tasks, change status/priority, and summarize the board with your approval →",
-                () -> JOptionPane.showMessageDialog(this, "Membuka AI Agent Assistant")));
-        actionCardsRow.add(createShortcutCard(
                 "ALL", new Color(168, 85, 247), new Color(236, 72, 153),
                 "All Projects (" + projects.size() + ")",
-                "Manage all team projects and API token settings →",
+                "Manage all team projects →",
                 () -> {
                     dispose();
                     new ProjectsDoto(currentUser).setVisible(true);
@@ -281,12 +276,6 @@ public class DashboardDoto extends JFrame {
         }));
         topStack.add(createSidebarNavItem("Task List", false,
                 () -> openKanban(projects.isEmpty() ? null : projects.get(0))));
-        topStack.add(createSidebarNavItem("API Tokens", false, () -> {
-            dispose();
-            new ApiTokensDoto(currentUser).setVisible(true);
-        }));
-        topStack.add(createSidebarNavItem("AI Agent", false,
-                () -> JOptionPane.showMessageDialog(this, "Halaman AI Agent")));
 
         topStack.add(Box.createVerticalStrut(18));
 
@@ -318,20 +307,7 @@ public class DashboardDoto extends JFrame {
             }
         }
 
-        // Bottom Menu: Settings & Collapse
-        JPanel bottomStack = new JPanel();
-        bottomStack.setOpaque(false);
-        bottomStack.setLayout(new BoxLayout(bottomStack, BoxLayout.Y_AXIS));
-        bottomStack.add(createSidebarNavItem("Settings", false,
-                () -> JOptionPane.showMessageDialog(this, "Pengaturan Aplikasi")));
-        bottomStack.add(createSidebarNavItem("<  Collapse", false, () -> {
-            sidebarCollapsed = !sidebarCollapsed;
-            sidebarPanel.setPreferredSize(new Dimension(sidebarCollapsed ? 65 : 235, 0));
-            revalidate();
-        }));
-
         sidebar.add(topStack, BorderLayout.NORTH);
-        sidebar.add(bottomStack, BorderLayout.SOUTH);
         return sidebar;
     }
 
