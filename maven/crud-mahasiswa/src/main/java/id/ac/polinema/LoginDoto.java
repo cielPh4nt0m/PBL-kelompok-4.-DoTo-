@@ -194,21 +194,6 @@ public class LoginDoto extends JFrame {
         registerNav.add(btnRegister);
         cardPanel.add(registerNav);
 
-        // 6. Label "or"
-        JLabel lblOr = new JLabel("or", JLabel.CENTER);
-        lblOr.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        lblOr.setForeground(new Color(160, 174, 192));
-        lblOr.setBounds(35, 328, 310, 18);
-        cardPanel.add(lblOr);
-
-        // 7. Tombol Google SSO Modern
-        UIComponents.RoundedButton btnGoogle = new UIComponents.RoundedButton("G  Login dengan Google",
-                new Color(248, 250, 252));
-        btnGoogle.setForeground(new Color(51, 65, 85));
-        btnGoogle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        btnGoogle.setBounds(35, 352, 310, 38);
-        cardPanel.add(btnGoogle);
-
         // Susun tata letak keseluruhan
         setLayout(new BorderLayout());
         add(headerPanel, BorderLayout.NORTH);
