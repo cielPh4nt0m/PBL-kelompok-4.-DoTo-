@@ -135,33 +135,18 @@ public class DashboardDoto extends JFrame {
         // 2 Kartu Shortcut Aksi
         JPanel actionCardsRow = new JPanel(new GridLayout(1, 2, 16, 0));
         actionCardsRow.setOpaque(false);
-        actionCardsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 145));
+        actionCardsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 165));
         actionCardsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         actionCardsRow.add(createShortcutCard(
-<<<<<<< HEAD
-                firstKey, new Color(59, 130, 246), new Color(168, 85, 247),
-                firstName + " — Calendar",
-                () -> JOptionPane.showMessageDialog(this, "Membuka tampilan Calendar " + firstName)));
-        actionCardsRow.add(createShortcutCard(
-=======
->>>>>>> 9540473e6e3a027f910514dc117d3bdeb9a6d91e
                 firstKey, new Color(236, 72, 153), new Color(139, 92, 246),
                 firstName + " — Kanban Board",
+                "Manage segment columns, task cards, and activity history →",
                 () -> openKanban(firstProject)));
         actionCardsRow.add(createShortcutCard(
-<<<<<<< HEAD
-                "AI", new Color(219, 39, 119), new Color(147, 51, 234),
-                "AI Agent Assistant",
-                () -> JOptionPane.showMessageDialog(this, "Membuka AI Agent Assistant")));
-        actionCardsRow.add(createShortcutCard(
-                "ALL", new Color(168, 85, 247), new Color(236, 72, 153),
-                "All Projects (" + projects.size() + ")",
-=======
                 "ALL", new Color(168, 85, 247), new Color(236, 72, 153),
                 "All Projects (" + projects.size() + ")",
                 "Manage all team projects →",
->>>>>>> 9540473e6e3a027f910514dc117d3bdeb9a6d91e
                 () -> {
                     dispose();
                     new ProjectsDoto(currentUser).setVisible(true);
@@ -354,7 +339,8 @@ public class DashboardDoto extends JFrame {
         return card;
     }
 
-    private JPanel createShortcutCard(String badgeText, Color c1, Color c2, String title, Runnable onClick) {
+    private JPanel createShortcutCard(String badgeText, Color c1, Color c2, String title, String desc,
+            Runnable onClick) {
         UIComponents.RoundedPanel card = new UIComponents.RoundedPanel(16, Color.WHITE);
         card.setBorderColor(new Color(226, 232, 240));
         card.setLayout(new BorderLayout(0, 10));
@@ -376,7 +362,14 @@ public class DashboardDoto extends JFrame {
         lblTitle.setForeground(UIComponents.TEXT_DARK);
         lblTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        JLabel lblDesc = new JLabel("<html><body style='width:165px'>" + desc + "</body></html>");
+        lblDesc.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblDesc.setForeground(UIComponents.TEXT_MUTED);
+        lblDesc.setBorder(new EmptyBorder(4, 0, 0, 0));
+        lblDesc.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         textPanel.add(lblTitle);
+        textPanel.add(lblDesc);
 
         card.add(badgeRow, BorderLayout.NORTH);
         card.add(textPanel, BorderLayout.CENTER);
