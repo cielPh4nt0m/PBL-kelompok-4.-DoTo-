@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 
 public class DashboardDoto extends JFrame {
 
@@ -239,12 +241,40 @@ public class DashboardDoto extends JFrame {
         userInfo.add(lblUName);
         userInfo.add(lblUEmail);
 
-        JLabel lblChevron = new JLabel("^");
+        JLabel lblChevron = new JLabel("v");
+        lblChevron.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblChevron.setForeground(UIComponents.TEXT_MUTED);
+        lblChevron.setBorder(new EmptyBorder(0, 4, 0, 4));
+        lblChevron.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
+        profileCard.setCursor(new Cursor(Cursor.HAND_CURSOR));
         profileCard.add(avatar, BorderLayout.WEST);
         profileCard.add(userInfo, BorderLayout.CENTER);
         profileCard.add(lblChevron, BorderLayout.EAST);
+
+        JPopupMenu accountMenu = createAccountPopupMenu(lblChevron);
+        MouseAdapter accountClickListener = new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                profileCard.setBorderColor(UIComponents.PINK_END);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                profileCard.setBorderColor(new Color(255, 255, 255, 230));
+            }
+
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                accountMenu.setPopupSize(Math.max(profileCard.getWidth(), 160),
+                        accountMenu.getPreferredSize().height);
+                lblChevron.setText("^");
+                accountMenu.show(profileCard, 0, profileCard.getHeight() + 4);
+            }
+        };
+        profileCard.addMouseListener(accountClickListener);
+        lblChevron.addMouseListener(accountClickListener);
+
         topStack.add(profileCard);
         topStack.add(Box.createVerticalStrut(14));
 
@@ -286,6 +316,51 @@ public class DashboardDoto extends JFrame {
 
         sidebar.add(topStack, BorderLayout.NORTH);
         return sidebar;
+    }
+
+    private JPopupMenu createAccountPopupMenu(JLabel lblChevron) {
+        JPopupMenu menu = new JPopupMenu();
+        menu.setBackground(Color.WHITE);
+        menu.setBorder(BorderFactory.createLineBorder(UIComponents.BORDER_SOFT, 1));
+
+        JMenuItem logoutItem = new JMenuItem("Logout");
+        logoutItem.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        logoutItem.setForeground(new Color(225, 29, 72));
+        logoutItem.setBackground(Color.WHITE);
+        logoutItem.setOpaque(true);
+        logoutItem.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        logoutItem.setBorder(new EmptyBorder(8, 14, 8, 14));
+        logoutItem.addActionListener(e -> {
+            int confirm = JOptionPane.showConfirmDialog(
+                    this,
+                    "Apakah Anda yakin ingin keluar (logout)?",
+                    "Konfirmasi Logout",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+            if (confirm == JOptionPane.YES_OPTION) {
+                dispose();
+                new LoginDoto().setVisible(true);
+            }
+        });
+        menu.add(logoutItem);
+
+        menu.addPopupMenuListener(new PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
+                lblChevron.setText("v");
+            }
+
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent e) {
+                lblChevron.setText("v");
+            }
+        });
+
+        return menu;
     }
 
     private JButton createSidebarNavItem(String text, boolean active, Runnable action) {
