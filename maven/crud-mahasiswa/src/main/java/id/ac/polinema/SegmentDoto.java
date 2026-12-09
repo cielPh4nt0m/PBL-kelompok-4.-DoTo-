@@ -2,10 +2,12 @@ package id.ac.polinema;
 
 import id.ac.polinema.backend.Project;
 import id.ac.polinema.backend.Segment;
+import id.ac.polinema.backend.Task;
 import id.ac.polinema.backend.User;
 import java.awt.*;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
@@ -80,7 +82,7 @@ public class SegmentDoto extends JFrame {
         scrollCards.setOpaque(false);
         scrollCards.getViewport().setOpaque(false);
         scrollCards.setBorder(null);
-        scrollCards.setPreferredSize(new Dimension(0, 212));
+        scrollCards.setPreferredSize(new Dimension(0, 255));
         scrollCards.getHorizontalScrollBar().setUnitIncrement(16);
 
         // ================= TABEL RINGKASAN SEGMENT (kiri bawah) =================
@@ -228,42 +230,61 @@ public class SegmentDoto extends JFrame {
     private JPanel buildAddSegmentCard(Project selectedProject) {
         UIComponents.RoundedPanel addCard = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 165));
         addCard.setBorderColor(new Color(255, 255, 255, 225));
-        addCard.setPreferredSize(new Dimension(245, 190));
+        addCard.setPreferredSize(new Dimension(245, 235));
         addCard.setLayout(new BoxLayout(addCard, BoxLayout.Y_AXIS));
-        addCard.setBorder(new EmptyBorder(16, 16, 16, 16));
+        addCard.setBorder(new EmptyBorder(14, 16, 14, 16));
 
-        JLabel lblAdd = new JLabel("Add segment");
+        JLabel lblAdd = new JLabel("Tambah Segment");
         lblAdd.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblAdd.setForeground(UIComponents.TEXT_DARK);
         lblAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        txtNewSegment = new UIComponents.RoundedTextField("New segment");
-        txtNewSegment.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        txtNewSegment = new UIComponents.RoundedTextField("Judul");
+        txtNewSegment.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         txtNewSegment.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblKategori = new JLabel("Kategori:");
+        lblKategori.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblKategori.setForeground(UIComponents.TEXT_MUTED);
+        lblKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        String[] kategoriOpts = {"Idea", "Todo", "In Progress", "Needs Review", "Done"};
+        JComboBox<String> cmbKategori = new JComboBox<>(kategoriOpts);
+        cmbKategori.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        cmbKategori.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        cmbKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         UIComponents.GradientButton btnAdd = new UIComponents.GradientButton(
                 "Add segment", UIComponents.PINK_START, UIComponents.PINK_END);
         btnAdd.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         btnAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
         btnAdd.addActionListener(e -> {
-            String name = txtNewSegment.getText().trim();
-            if (name.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Nama segment wajib diisi!");
+            String judul = txtNewSegment.getText().trim();
+            if (judul.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Judul wajib diisi!");
                 return;
             }
-            String res = Segment.create(selectedProject.getId(), name);
-            if ("SUCCESS".equals(res)) {
+            String kategori = (String) cmbKategori.getSelectedItem();
+            String fullName = judul + " (" + kategori + ")";
+            UUID segId = Segment.createAndGetId(selectedProject.getId(), fullName);
+            if (segId != null) {
+                UUID uid = currentUser != null ? currentUser.getId() : null;
+                Task.create(selectedProject.getId(), selectedProject.getKey(), segId, judul, "medium", kategori, uid, uid);
                 txtNewSegment.setText("");
                 reloadSegments();
             } else {
-                JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Gagal menambah segment & task.", "Gagal", JOptionPane.ERROR_MESSAGE);
             }
         });
 
         addCard.add(lblAdd);
-        addCard.add(Box.createVerticalStrut(12));
+        addCard.add(Box.createVerticalStrut(8));
         addCard.add(txtNewSegment);
-        addCard.add(Box.createVerticalStrut(12));
+        addCard.add(Box.createVerticalStrut(8));
+        addCard.add(lblKategori);
+        addCard.add(Box.createVerticalStrut(4));
+        addCard.add(cmbKategori);
+        addCard.add(Box.createVerticalStrut(10));
         addCard.add(btnAdd);
         return addCard;
     }
@@ -271,9 +292,12 @@ public class SegmentDoto extends JFrame {
     private void showEditDialog(Segment seg) {
         JTextField txtNama = new JTextField(seg.getName());
         JTextField txtPosisi = new JTextField(String.valueOf(seg.getPosition()));
+        String[] kategoriOpts = {"Idea", "Todo", "In Progress", "Needs Review", "Done"};
+        JComboBox<String> cmbKategori = new JComboBox<>(kategoriOpts);
 
         Object[] fields = {
-            "Nama Segment:", txtNama,
+            "Judul:", txtNama,
+            "Kategori:", cmbKategori,
             "Urutan Posisi:", txtPosisi
         };
 
@@ -281,9 +305,17 @@ public class SegmentDoto extends JFrame {
         if (opt == JOptionPane.OK_OPTION) {
             try {
                 String newName = txtNama.getText().trim();
+                if (newName.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Judul wajib diisi!");
+                    return;
+                }
+                String kategori = (String) cmbKategori.getSelectedItem();
+                String cleanJudul = newName.replaceAll("\\s*\\((Idea|Todo|In Progress|Needs Review|Done)\\)$", "");
+                newName = cleanJudul + " (" + kategori + ")";
                 int newPos = Integer.parseInt(txtPosisi.getText().trim());
                 String res = Segment.update(seg.getId(), newName, newPos);
                 if ("SUCCESS".equals(res)) {
+                    Task.updateBySegment(seg.getId(), cleanJudul, kategori);
                     reloadSegments();
                 } else {
                     JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);

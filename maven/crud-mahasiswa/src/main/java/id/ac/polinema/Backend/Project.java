@@ -123,4 +123,41 @@ public class Project {
             rs.getLong("created_at")
         );
     }
+
+    public static String delete(UUID projectId) {
+        if (projectId == null) {
+            return "ID project tidak valid.";
+        }
+        try (Connection c = DBHelper.getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement psTasks = c.prepareStatement("DELETE FROM tasks WHERE project_id = ?")) {
+                    psTasks.setObject(1, projectId);
+                    psTasks.executeUpdate();
+                }
+                try (PreparedStatement psSegs = c.prepareStatement("DELETE FROM segments WHERE project_id = ?")) {
+                    psSegs.setObject(1, projectId);
+                    psSegs.executeUpdate();
+                }
+                try (PreparedStatement psProj = c.prepareStatement("DELETE FROM projects WHERE id = ?")) {
+                    psProj.setObject(1, projectId);
+                    if (psProj.executeUpdate() > 0) {
+                        c.commit();
+                        return "SUCCESS";
+                    }
+                }
+                c.rollback();
+                return "Project tidak ditemukan.";
+            } catch (SQLException ex) {
+                c.rollback();
+                ex.printStackTrace();
+                return "Gagal menghapus project: " + ex.getMessage();
+            } finally {
+                c.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return "Koneksi database gagal: " + e.getMessage();
+        }
+    }
 }

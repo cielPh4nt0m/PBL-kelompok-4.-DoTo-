@@ -304,4 +304,10 @@ public class Task {
         String sql = "UPDATE tasks SET status = ?, status_changed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
         return DBHelper.executeQuery(sql, toDbStatus(uiStatus), taskId);
     }
+
+    public static void updateBySegment(UUID segmentId, String title, String uiStatus) {
+        if (segmentId == null) return;
+        String sql = "UPDATE tasks SET title = ?, status = ? WHERE segment_id = ?";
+        DBHelper.executeQuery(sql, title, toDbStatus(uiStatus), segmentId);
+    }
 }

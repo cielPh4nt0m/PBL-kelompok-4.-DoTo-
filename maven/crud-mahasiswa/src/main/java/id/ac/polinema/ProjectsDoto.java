@@ -195,7 +195,7 @@ public class ProjectsDoto extends JFrame {
         card.setBorderColor(new Color(226, 232, 240));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(16, 16, 16, 16));
-        card.setPreferredSize(new Dimension(210, 125));
+        card.setPreferredSize(new Dimension(210, 145));
         card.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         UIComponents.GradientBadge badge = new UIComponents.GradientBadge(project.getKey(), c1, c2, 10);
@@ -206,17 +206,45 @@ public class ProjectsDoto extends JFrame {
         JLabel lblName = new JLabel(project.getName());
         lblName.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblName.setForeground(UIComponents.TEXT_DARK);
-        lblName.setBorder(new EmptyBorder(12, 0, 6, 0));
+        lblName.setBorder(new EmptyBorder(12, 0, 8, 0));
         lblName.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel bottomRow = new JPanel(new BorderLayout());
+        bottomRow.setOpaque(false);
+        bottomRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        bottomRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblOpen = new JLabel("Open board →");
         lblOpen.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblOpen.setForeground(UIComponents.TEXT_MUTED);
-        lblOpen.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        UIComponents.RoundedButton btnHapus = new UIComponents.RoundedButton("Hapus", new Color(254, 226, 226));
+        btnHapus.setForeground(new Color(185, 28, 28));
+        btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnHapus.setBorder(new EmptyBorder(4, 10, 4, 10));
+        btnHapus.addActionListener(e -> {
+            int confirm = JOptionPane.showConfirmDialog(
+                    this,
+                    "Yakin ingin menghapus project \"" + project.getName() + "\" beserta semua segment dan task di dalamnya?",
+                    "Konfirmasi Hapus Project",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (confirm == JOptionPane.YES_OPTION) {
+                String res = Project.delete(project.getId());
+                if ("SUCCESS".equals(res)) {
+                    refreshProjectCards();
+                } else {
+                    JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+
+        bottomRow.add(lblOpen, BorderLayout.WEST);
+        bottomRow.add(btnHapus, BorderLayout.EAST);
 
         card.add(badge);
         card.add(lblName);
-        card.add(lblOpen);
+        card.add(bottomRow);
 
         card.addMouseListener(new MouseAdapter() {
             @Override

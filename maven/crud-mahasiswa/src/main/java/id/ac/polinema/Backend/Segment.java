@@ -79,6 +79,39 @@ public class Segment {
         return list;
     }
 
+    public static UUID createAndGetId(UUID projectId, String name) {
+        if (projectId == null || name == null || name.trim().isEmpty()) {
+            return null;
+        }
+        String cleanName = name.trim();
+        String posSql = "SELECT COALESCE(MAX(position), 0) + 1 AS next_pos FROM segments WHERE project_id = ?";
+        String insertSql = "INSERT INTO segments (id, project_id, name, position) VALUES (gen_random_uuid(), ?, ?, ?) RETURNING id";
+        try (var c = DBHelper.getConnection()) {
+            int nextPos = 1;
+            try (var psPos = c.prepareStatement(posSql)) {
+                psPos.setObject(1, projectId);
+                try (var rs = psPos.executeQuery()) {
+                    if (rs.next()) {
+                        nextPos = rs.getInt("next_pos");
+                    }
+                }
+            }
+            try (var psIns = c.prepareStatement(insertSql)) {
+                psIns.setObject(1, projectId);
+                psIns.setString(2, cleanName);
+                psIns.setInt(3, nextPos);
+                try (var rs = psIns.executeQuery()) {
+                    if (rs.next()) {
+                        return rs.getObject("id", UUID.class);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     public static String create(UUID projectId, String name) {
         if (projectId == null) {
             return "Project belum dipilih atau tidak ditemukan di database.";
