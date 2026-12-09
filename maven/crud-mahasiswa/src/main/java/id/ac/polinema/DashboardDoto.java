@@ -276,15 +276,15 @@ public class DashboardDoto extends JFrame {
         topStack.add(Box.createVerticalStrut(14));
 
         // Sidebar Navigation Items
-        topStack.add(createSidebarNavItem("⊞  Project Dashboard", true, () -> {
+        topStack.add(createSidebarNavItem("Project Dashboard", true, () -> {
         }));
-        topStack.add(createSidebarNavItem("☰  Task List", false,
+        topStack.add(createSidebarNavItem("Task List", false,
                 () -> openKanban(projects.isEmpty() ? null : projects.get(0))));
-        topStack.add(createSidebarNavItem("🔑  API Tokens", false, () -> {
+        topStack.add(createSidebarNavItem("API Tokens", false, () -> {
             dispose();
             new ApiTokensDoto(currentUser).setVisible(true);
         }));
-        topStack.add(createSidebarNavItem("🤖  AI Agent", false,
+        topStack.add(createSidebarNavItem("AI Agent", false,
                 () -> JOptionPane.showMessageDialog(this, "Halaman AI Agent")));
 
         topStack.add(Box.createVerticalStrut(18));
@@ -300,20 +300,7 @@ public class DashboardDoto extends JFrame {
         lblProjHeader.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblProjHeader.setForeground(UIComponents.TEXT_DARK);
 
-        JButton btnAddProj = new JButton("+");
-        btnAddProj.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        btnAddProj.setForeground(UIComponents.TEXT_DARK);
-        btnAddProj.setContentAreaFilled(false);
-        btnAddProj.setBorderPainted(false);
-        btnAddProj.setFocusPainted(false);
-        btnAddProj.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnAddProj.addActionListener(e -> {
-            dispose();
-            new ProjectsDoto(currentUser).setVisible(true);
-        });
-
         projHeader.add(lblProjHeader, BorderLayout.WEST);
-        projHeader.add(btnAddProj, BorderLayout.EAST);
         topStack.add(projHeader);
         topStack.add(Box.createVerticalStrut(6));
 
@@ -334,7 +321,7 @@ public class DashboardDoto extends JFrame {
         JPanel bottomStack = new JPanel();
         bottomStack.setOpaque(false);
         bottomStack.setLayout(new BoxLayout(bottomStack, BoxLayout.Y_AXIS));
-        bottomStack.add(createSidebarNavItem("⚙  Settings", false,
+        bottomStack.add(createSidebarNavItem("Settings", false,
                 () -> JOptionPane.showMessageDialog(this, "Pengaturan Aplikasi")));
         bottomStack.add(createSidebarNavItem("<  Collapse", false, () -> {
             sidebarCollapsed = !sidebarCollapsed;
