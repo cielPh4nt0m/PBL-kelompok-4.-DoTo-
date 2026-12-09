@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controllers\AiController;
 use App\Controllers\AuthController;
+use App\Controllers\DashboardController;
 use App\Controllers\MeController;
 use App\Controllers\ProjectController;
 use App\Controllers\ProjectMemberController;
@@ -42,6 +43,8 @@ return function (Router $router): void {
     $router->add('DELETE', '/api/tokens/:id', [TokenController::class, 'revoke']);
 
     $router->add('POST', '/api/ai/chat', [AiController::class, 'chat']);
+
+    $router->add('GET', '/api/dashboard', [DashboardController::class, 'overview']);
 
     $router->add('GET', '/api/projects', [ProjectController::class, 'list']);
     $router->add('POST', '/api/projects', [ProjectController::class, 'create']);
