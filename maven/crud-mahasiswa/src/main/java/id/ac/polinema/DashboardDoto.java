@@ -84,7 +84,8 @@ public class DashboardDoto extends JFrame {
         statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
         statsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        String[] statusNames = { "Idea", "Todo", "In Progress", "Needs Review", "Done" };
+        // [REVISI] memakai daftar status yang sama dengan halaman Segment (Task.STATUSES)
+        String[] statusNames = Task.STATUSES;
         int totalTasks = 0;
         for (String status : statusNames) {
             int count = statusCounts.getOrDefault(status, 0);
