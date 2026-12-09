@@ -257,7 +257,7 @@ public class UIComponents {
         }
     }
 
-    // Top Navigation Bar bersama untuk halaman Projects, Kanban, dan API Tokens
+    // Top Navigation Bar bersama untuk halaman Projects dan Kanban
     public static JPanel createTopNavBar(JFrame currentFrame, User currentUser, String activeTab, Consumer<String> onTabSelected) {
         RoundedPanel navBar = new RoundedPanel(0, new Color(255, 255, 255, 165));
         navBar.setBorderColor(new Color(255, 255, 255, 210));
@@ -281,7 +281,7 @@ public class UIComponents {
         leftPanel.add(logoIcon);
         leftPanel.add(lblBrand);
 
-        String[] tabs = {"Welcome", "Calendar", "Projects", "AI", "Tokens"};
+        String[] tabs = {"Welcome","Projects"};
         for (String tab : tabs) {
             boolean isActive = tab.equalsIgnoreCase(activeTab);
             RoundedButton btnTab = new RoundedButton(tab, isActive ? new Color(15, 23, 42) : new Color(0, 0, 0, 0));
@@ -302,7 +302,7 @@ public class UIComponents {
             leftPanel.add(btnTab);
         }
 
-        // Kanan: Avatar + Username + Settings + Log out
+        // Kanan: Avatar + Username + Log out
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
         rightPanel.setOpaque(false);
 
@@ -321,13 +321,6 @@ public class UIComponents {
         lblUser.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblUser.setForeground(TEXT_DARK);
 
-        RoundedButton btnSettings = new RoundedButton("⚙", new Color(255, 255, 255, 190));
-        btnSettings.setRadius(16);
-        btnSettings.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 13));
-        btnSettings.setForeground(TEXT_DARK);
-        btnSettings.setPreferredSize(new Dimension(30, 30));
-        btnSettings.addActionListener(e -> JOptionPane.showMessageDialog(currentFrame, "Pengaturan akun untuk " + username));
-
         RoundedButton btnLogout = new RoundedButton("Log out", new Color(255, 255, 255, 210));
         btnLogout.setRadius(16);
         btnLogout.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -340,7 +333,6 @@ public class UIComponents {
 
         rightPanel.add(avatar);
         rightPanel.add(lblUser);
-        rightPanel.add(btnSettings);
         rightPanel.add(btnLogout);
 
         navBar.add(leftPanel, BorderLayout.WEST);
@@ -358,12 +350,7 @@ public class UIComponents {
                 currentFrame.dispose();
                 new ProjectsDoto(currentUser).setVisible(true);
                 break;
-            case "Tokens":
-                currentFrame.dispose();
-                new ApiTokensDoto(currentUser).setVisible(true);
-                break;
             case "Calendar":
-            case "AI":
                 JOptionPane.showMessageDialog(currentFrame, "Halaman " + tab + " dapat ditambahkan berikutnya.");
                 break;
             default:
