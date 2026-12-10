@@ -208,10 +208,7 @@ public class RegisterDoto extends JFrame {
         add(backgroundPanel, BorderLayout.CENTER);
     }
 
-    /**
-     * Memasang listener pada tiap input agar pesan error merah langsung update
-     * atau hilang otomatis saat user mengetik (tanpa popup baru).
-     */
+    //validasi teks 
     private void setupInlineValidationListeners() {
         txtUsername.getDocument().addDocumentListener(new DocumentListener() {
             @Override
