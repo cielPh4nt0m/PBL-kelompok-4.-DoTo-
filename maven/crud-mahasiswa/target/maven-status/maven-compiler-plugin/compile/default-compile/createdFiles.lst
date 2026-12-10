@@ -2,8 +2,10 @@ id\ac\polinema\UIComponents$PastelBackgroundPanel.class
 id\ac\polinema\DashboardDoto$2.class
 id\ac\polinema\LoginDoto$3.class
 id\ac\polinema\ProjectsDoto$1.class
+id\ac\polinema\RegisterDoto$6.class
 id\ac\polinema\ForgotPasswordDoto$StepPill.class
 id\ac\polinema\LoginDoto.class
+id\ac\polinema\RegisterDoto$4.class
 id\ac\polinema\DashboardDoto.class
 id\ac\polinema\LoginDoto$1.class
 id\ac\polinema\UIComponents$RoundedTextField$1.class
@@ -17,6 +19,7 @@ id\ac\polinema\SegmentDoto$1.class
 id\ac\polinema\UIComponents$RoundedPanel.class
 id\ac\polinema\ApiTokensDoto.class
 id\ac\polinema\RegisterDoto$2.class
+id\ac\polinema\RegisterDoto$5.class
 id\ac\polinema\RegisterDoto.class
 id\ac\polinema\App$1.class
 id\ac\polinema\LoginDoto$2.class
@@ -31,6 +34,7 @@ id\ac\polinema\ProjectsDoto$2.class
 id\ac\polinema\ProjectsDoto.class
 id\ac\polinema\ChangePasswordDoto$2.class
 id\ac\polinema\DashboardDoto$3.class
+id\ac\polinema\RegisterDoto$3.class
 id\ac\polinema\UIComponents.class
 id\ac\polinema\UIComponents$RoundedButton.class
 id\ac\polinema\ChangePasswordDoto.class

@@ -110,7 +110,7 @@ public class User {
             try (var rs = psCheck.executeQuery()) {
                 while (rs.next()) {
                     if (cleanUsername.equalsIgnoreCase(rs.getString("username"))) {
-                        return "Username '" + cleanUsername + "' sudah digunakan! Silakan pilih username lain.";
+                        return "Username '" + cleanUsername + "' sudah dipakai!";
                     }
                     if (cleanEmail.equalsIgnoreCase(rs.getString("email"))) {
                         return "Email '" + cleanEmail + "' sudah terdaftar!";

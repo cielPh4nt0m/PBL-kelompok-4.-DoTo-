@@ -4,15 +4,29 @@ import java.awt.*;
 import java.util.regex.Pattern;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import id.ac.polinema.backend.User;
 
 public class RegisterDoto extends JFrame {
 
+    // Warna border normal & merah untuk validasi inline error, serta pola format email
+    private static final Color COLOR_BORDER = new Color(226, 232, 240);
+    private static final Color COLOR_ERROR = new Color(220, 38, 38);
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$");
+
     private JTextField txtUsername;
     private JTextField txtEmail;
     private JPasswordField txtPassword;
     private JPasswordField txtConfirmPassword;
+    private UIComponents.RoundedPanel passContainer;
+    private UIComponents.RoundedPanel confirmPassContainer;
+    // Label pesan error berwarna merah tepat di bawah masing-masing field
+    private JLabel lblUsernameError;
+    private JLabel lblEmailError;
+    private JLabel lblPassError;
+    private JLabel lblConfirmError;
     private JButton btnShow;
     private JButton btnShowConfirm;
     private JButton btnSubmit;
@@ -74,80 +88,98 @@ public class RegisterDoto extends JFrame {
 
         // Card Container Putih di Tengah
         UIComponents.RoundedPanel cardPanel = new UIComponents.RoundedPanel(28, Color.WHITE);
-        cardPanel.setPreferredSize(new Dimension(380, 475));
+        cardPanel.setPreferredSize(new Dimension(380, 495));
         cardPanel.setLayout(null);
 
         // 1. Judul & Subjudul Card
         JLabel lblTitle = new JLabel("Register");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitle.setForeground(new Color(30, 41, 59));
-        lblTitle.setBounds(35, 25, 200, 30);
+        lblTitle.setBounds(35, 22, 200, 28);
         cardPanel.add(lblTitle);
 
         JLabel lblSub = new JLabel("let's finish your work with us!");
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSub.setForeground(new Color(148, 163, 184));
-        lblSub.setBounds(35, 55, 250, 20);
+        lblSub.setBounds(35, 50, 250, 18);
         cardPanel.add(lblSub);
 
         // 2. Field Username
         JLabel lblUser = new JLabel("Username");
         lblUser.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblUser.setForeground(new Color(100, 116, 139));
-        lblUser.setBounds(35, 85, 150, 18);
+        lblUser.setBounds(35, 76, 150, 18);
         cardPanel.add(lblUser);
 
         txtUsername = createRoundedTextField();
-        txtUsername.setBounds(35, 105, 310, 38);
+        txtUsername.setBounds(35, 96, 310, 36);
         cardPanel.add(txtUsername);
+
+        lblUsernameError = createErrorLabel();
+        lblUsernameError.setBounds(35, 133, 310, 16);
+        cardPanel.add(lblUsernameError);
 
         // 3. Field Email
         JLabel lblEmail = new JLabel("Email");
         lblEmail.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblEmail.setForeground(new Color(100, 116, 139));
-        lblEmail.setBounds(35, 150, 150, 18);
+        lblEmail.setBounds(35, 154, 150, 18);
         cardPanel.add(lblEmail);
 
         txtEmail = createRoundedTextField();
-        txtEmail.setBounds(35, 170, 310, 38);
+        txtEmail.setBounds(35, 174, 310, 36);
         cardPanel.add(txtEmail);
+
+        lblEmailError = createErrorLabel();
+        lblEmailError.setBounds(35, 211, 310, 16);
+        cardPanel.add(lblEmailError);
 
         // 4. Field Password
         JLabel lblPass = new JLabel("Password");
         lblPass.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblPass.setForeground(new Color(100, 116, 139));
-        lblPass.setBounds(35, 215, 150, 18);
+        lblPass.setBounds(35, 232, 150, 18);
         cardPanel.add(lblPass);
 
         txtPassword = new JPasswordField();
         btnShow = new JButton("Show");
-        UIComponents.RoundedPanel passContainer = createPasswordContainer(txtPassword, btnShow);
-        passContainer.setBounds(35, 235, 310, 38);
+        passContainer = createPasswordContainer(txtPassword, btnShow);
+        passContainer.setBounds(35, 252, 310, 36);
         cardPanel.add(passContainer);
+
+        lblPassError = createErrorLabel();
+        lblPassError.setBounds(35, 289, 310, 16);
+        cardPanel.add(lblPassError);
 
         // 5. Field Konfirmasi Password
         JLabel lblConfirmPass = new JLabel("Konfirmasi Password");
         lblConfirmPass.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblConfirmPass.setForeground(new Color(100, 116, 139));
-        lblConfirmPass.setBounds(35, 280, 200, 18);
+        lblConfirmPass.setBounds(35, 310, 200, 18);
         cardPanel.add(lblConfirmPass);
 
         txtConfirmPassword = new JPasswordField();
         btnShowConfirm = new JButton("Show");
-        UIComponents.RoundedPanel confirmPassContainer = createPasswordContainer(txtConfirmPassword, btnShowConfirm);
-        confirmPassContainer.setBounds(35, 300, 310, 38);
+        confirmPassContainer = createPasswordContainer(txtConfirmPassword, btnShowConfirm);
+        confirmPassContainer.setBounds(35, 330, 310, 36);
         cardPanel.add(confirmPassContainer);
+
+        lblConfirmError = createErrorLabel();
+        lblConfirmError.setBounds(35, 367, 310, 16);
+        cardPanel.add(lblConfirmError);
 
         // 6. Tombol Get Started (Pink Cerah Bergradien)
         btnSubmit = new UIComponents.GradientButton("Get Started", new Color(244, 63, 130), new Color(236, 72, 153));
-        btnSubmit.setBounds(35, 355, 310, 42);
+        btnSubmit.setBounds(35, 394, 310, 42);
         btnSubmit.addActionListener(e -> prosesRegister());
         cardPanel.add(btnSubmit);
 
         // 7. Tautan Bawah: "Already have an account? Sign in"
         JPanel bottomNav = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
         bottomNav.setOpaque(false);
-        bottomNav.setBounds(35, 415, 310, 30);
+        bottomNav.setBounds(35, 448, 310, 30);
+
+        setupInlineValidationListeners();
 
         JLabel lblHaveAcc = new JLabel("Already have an account?");
         lblHaveAcc.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -176,35 +208,138 @@ public class RegisterDoto extends JFrame {
         add(backgroundPanel, BorderLayout.CENTER);
     }
 
+    /**
+     * Memasang listener pada tiap input agar pesan error merah langsung update
+     * atau hilang otomatis saat user mengetik (tanpa popup baru).
+     */
+    private void setupInlineValidationListeners() {
+        txtUsername.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) { setFieldError(txtUsername, lblUsernameError, null); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { setFieldError(txtUsername, lblUsernameError, null); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { setFieldError(txtUsername, lblUsernameError, null); }
+        });
+
+        // Validasi format email secara langsung saat user mengetik (mis. wajib ada @domain)
+        txtEmail.getDocument().addDocumentListener(new DocumentListener() {
+            private void validateEmailLive() {
+                String email = txtEmail.getText().trim();
+                if (email.isEmpty()) {
+                    setFieldError(txtEmail, lblEmailError, null);
+                } else if (!EMAIL_PATTERN.matcher(email).matches()) {
+                    setFieldError(txtEmail, lblEmailError, "Format email tidak valid! Contoh: nama@gmail.com");
+                } else {
+                    setFieldError(txtEmail, lblEmailError, null);
+                }
+            }
+            @Override
+            public void insertUpdate(DocumentEvent e) { validateEmailLive(); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { validateEmailLive(); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { validateEmailLive(); }
+        });
+
+        txtPassword.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) { setContainerError(passContainer, lblPassError, null); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { setContainerError(passContainer, lblPassError, null); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { setContainerError(passContainer, lblPassError, null); }
+        });
+
+        txtConfirmPassword.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) { setContainerError(confirmPassContainer, lblConfirmError, null); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { setContainerError(confirmPassContainer, lblConfirmError, null); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { setContainerError(confirmPassContainer, lblConfirmError, null); }
+        });
+    }
+
+    // Membuat JLabel kecil berwarna merah untuk menampilkan pesan validasi di bawah input
+    private JLabel createErrorLabel() {
+        JLabel lbl = new JLabel("");
+        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lbl.setForeground(COLOR_ERROR);
+        return lbl;
+    }
+
+    // Menampilkan/menghapus pesan error merah dan mengubah warna border JTextField
+    private void setFieldError(JTextField field, JLabel errorLabel, String message) {
+        errorLabel.setText(message != null ? message : "");
+        field.putClientProperty("hasError", message != null);
+        field.repaint();
+    }
+
+    // Menampilkan/menghapus pesan error merah dan mengubah warna border panel password
+    private void setContainerError(UIComponents.RoundedPanel container, JLabel errorLabel, String message) {
+        errorLabel.setText(message != null ? message : "");
+        container.setBorderColor(message != null ? COLOR_ERROR : COLOR_BORDER);
+        container.repaint();
+    }
+
+    // Mereset semua pesan & border merah sebelum validasi ulang saat klik Get Started
+    private void clearAllErrors() {
+        setFieldError(txtUsername, lblUsernameError, null);
+        setFieldError(txtEmail, lblEmailError, null);
+        setContainerError(passContainer, lblPassError, null);
+        setContainerError(confirmPassContainer, lblConfirmError, null);
+    }
+
     private void prosesRegister() {
+        clearAllErrors();
+
         String username = txtUsername.getText().trim();
         String email = txtEmail.getText().trim();
         String password = new String(txtPassword.getPassword()).trim();
         String confirmPassword = new String(txtConfirmPassword.getPassword()).trim();
 
-        if (username.isEmpty() || email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Semua field wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
-            return;
+        boolean valid = true;
+        JComponent firstInvalid = null;
+
+        if (username.isEmpty()) {
+            setFieldError(txtUsername, lblUsernameError, "Username wajib diisi!");
+            firstInvalid = txtUsername;
+            valid = false;
         }
 
-        if (!Pattern.matches("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$", email)) {
-            JOptionPane.showMessageDialog(this, "Format email tidak valid! Contoh: nama@gmail.com",
-                    "Validasi Email", JOptionPane.WARNING_MESSAGE);
-            txtEmail.requestFocus();
-            return;
+        if (email.isEmpty()) {
+            setFieldError(txtEmail, lblEmailError, "Email wajib diisi!");
+            if (firstInvalid == null) firstInvalid = txtEmail;
+            valid = false;
+        } else if (!EMAIL_PATTERN.matcher(email).matches()) {
+            setFieldError(txtEmail, lblEmailError, "Format email tidak valid! Contoh: nama@gmail.com");
+            if (firstInvalid == null) firstInvalid = txtEmail;
+            valid = false;
         }
 
-        if (password.length() < 6) {
-            JOptionPane.showMessageDialog(this, "Password minimal 6 karakter!",
-                    "Validasi Password", JOptionPane.WARNING_MESSAGE);
-            txtPassword.requestFocus();
-            return;
+        if (password.isEmpty()) {
+            setContainerError(passContainer, lblPassError, "Password wajib diisi!");
+            if (firstInvalid == null) firstInvalid = txtPassword;
+            valid = false;
+        } else if (password.length() < 6) {
+            setContainerError(passContainer, lblPassError, "Password minimal 6 karakter!");
+            if (firstInvalid == null) firstInvalid = txtPassword;
+            valid = false;
         }
 
-        if (!password.equals(confirmPassword)) {
-            JOptionPane.showMessageDialog(this, "Konfirmasi password tidak cocok dengan password!",
-                    "Validasi Password", JOptionPane.ERROR_MESSAGE);
-            txtConfirmPassword.requestFocus();
+        if (confirmPassword.isEmpty()) {
+            setContainerError(confirmPassContainer, lblConfirmError, "Konfirmasi password wajib diisi!");
+            if (firstInvalid == null) firstInvalid = txtConfirmPassword;
+            valid = false;
+        } else if (!password.equals(confirmPassword)) {
+            setContainerError(confirmPassContainer, lblConfirmError, "Konfirmasi password tidak cocok!");
+            if (firstInvalid == null) firstInvalid = txtConfirmPassword;
+            valid = false;
+        }
+
+        if (!valid) {
+            if (firstInvalid != null) firstInvalid.requestFocus();
             return;
         }
 
@@ -217,15 +352,16 @@ public class RegisterDoto extends JFrame {
                     JOptionPane.INFORMATION_MESSAGE);
             dispose();
             new LoginDoto().setVisible(true);
+        } else if (hasil != null && hasil.startsWith("Username ")) {
+            setFieldError(txtUsername, lblUsernameError, hasil);
+            txtUsername.requestFocus();
+            txtUsername.selectAll();
+        } else if (hasil != null && hasil.startsWith("Email ")) {
+            setFieldError(txtEmail, lblEmailError, hasil);
+            txtEmail.requestFocus();
+            txtEmail.selectAll();
         } else {
             JOptionPane.showMessageDialog(this, hasil, "Registrasi Gagal", JOptionPane.ERROR_MESSAGE);
-            if (hasil != null && hasil.startsWith("Username ")) {
-                txtUsername.requestFocus();
-                txtUsername.selectAll();
-            } else if (hasil != null && hasil.startsWith("Email ")) {
-                txtEmail.requestFocus();
-                txtEmail.selectAll();
-            }
         }
     }
 
@@ -266,7 +402,8 @@ public class RegisterDoto extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(new Color(248, 250, 252));
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.setColor(new Color(226, 232, 240));
+                boolean hasError = Boolean.TRUE.equals(getClientProperty("hasError"));
+                g2.setColor(hasError ? COLOR_ERROR : COLOR_BORDER);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
                 super.paintComponent(g);
