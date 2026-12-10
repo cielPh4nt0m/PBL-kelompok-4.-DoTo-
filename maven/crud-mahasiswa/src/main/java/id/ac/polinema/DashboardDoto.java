@@ -35,7 +35,7 @@ public class DashboardDoto extends JFrame {
                 ? resolvedUser.getEmail()
                 : "fanlojianfraser@gmail.com";
 
-        this.projects = Project.getAll();
+        this.projects = Project.getAllForUser(resolvedUser != null ? resolvedUser.getId() : null);
         this.statusCounts = Task.getStatusCountsForUser(resolvedUser != null ? resolvedUser.getId() : null);
 
         setTitle("Doto - Project Dashboard");

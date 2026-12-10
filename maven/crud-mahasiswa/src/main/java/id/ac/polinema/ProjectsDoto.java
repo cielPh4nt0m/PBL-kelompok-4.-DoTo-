@@ -81,10 +81,16 @@ public class ProjectsDoto extends JFrame {
         projectsGridPanel.setOpaque(false);
         refreshProjectCards();
 
-        JScrollPane gridScroll = new JScrollPane(projectsGridPanel);
+        JPanel gridWrapper = new JPanel(new BorderLayout());
+        gridWrapper.setOpaque(false);
+        gridWrapper.add(projectsGridPanel, BorderLayout.NORTH);
+
+        JScrollPane gridScroll = new JScrollPane(gridWrapper);
         gridScroll.setOpaque(false);
         gridScroll.getViewport().setOpaque(false);
         gridScroll.setBorder(null);
+        gridScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        gridScroll.getVerticalScrollBar().setUnitIncrement(14);
         allProjectsCard.add(gridScroll, BorderLayout.CENTER);
 
         // Kanan: Card New project
@@ -143,7 +149,7 @@ public class ProjectsDoto extends JFrame {
 
     private void refreshProjectCards() {
         projectsGridPanel.removeAll();
-        List<Project> projectList = Project.getAll();
+        List<Project> projectList = Project.getAllForUser(currentUser != null ? currentUser.getId() : null);
 
         Color[][] palettes = {
                 {new Color(59, 130, 246), new Color(168, 85, 247)},
@@ -152,7 +158,7 @@ public class ProjectsDoto extends JFrame {
         };
 
         if (projectList.isEmpty()) {
-            JLabel empty = new JLabel("Belum ada project di database. Buat project baru di panel kanan.");
+            JLabel empty = new JLabel("Belum ada project yang Anda ikuti. Buat baru atau minta di-invite.");
             empty.setFont(new Font("Segoe UI", Font.ITALIC, 12));
             empty.setForeground(UIComponents.TEXT_MUTED);
             projectsGridPanel.add(empty);
@@ -195,7 +201,7 @@ public class ProjectsDoto extends JFrame {
         card.setBorderColor(new Color(226, 232, 240));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(16, 16, 16, 16));
-        card.setPreferredSize(new Dimension(210, 145));
+        card.setPreferredSize(new Dimension(210, 155));
         card.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         UIComponents.GradientBadge badge = new UIComponents.GradientBadge(project.getKey(), c1, c2, 10);
@@ -206,23 +212,43 @@ public class ProjectsDoto extends JFrame {
         JLabel lblName = new JLabel(project.getName());
         lblName.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblName.setForeground(UIComponents.TEXT_DARK);
-        lblName.setBorder(new EmptyBorder(12, 0, 8, 0));
+        lblName.setBorder(new EmptyBorder(10, 0, 4, 0));
         lblName.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JPanel bottomRow = new JPanel(new BorderLayout());
-        bottomRow.setOpaque(false);
-        bottomRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
-        bottomRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblOpen = new JLabel("Open board →");
         lblOpen.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblOpen.setForeground(UIComponents.TEXT_MUTED);
+        lblOpen.setBorder(new EmptyBorder(0, 0, 8, 0));
+        lblOpen.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        UIComponents.RoundedButton btnHapus = new UIComponents.RoundedButton("Hapus", new Color(254, 226, 226));
-        btnHapus.setForeground(new Color(185, 28, 28));
+        JPanel bottomRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        bottomRow.setOpaque(false);
+        bottomRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        bottomRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        boolean isOwner = currentUser != null && currentUser.getId() != null
+                && currentUser.getId().equals(project.getCreatedBy());
+
+        UIComponents.RoundedButton btnAnggota = new UIComponents.RoundedButton("Anggota", new Color(224, 242, 254));
+        btnAnggota.setForeground(new Color(3, 105, 161));
+        btnAnggota.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnAnggota.setBorder(new EmptyBorder(4, 10, 4, 10));
+        btnAnggota.addActionListener(e -> showMembersDialog(project, isOwner));
+
+        UIComponents.RoundedButton btnHapus = new UIComponents.RoundedButton("Hapus",
+                isOwner ? new Color(254, 226, 226) : new Color(241, 245, 249));
+        btnHapus.setForeground(isOwner ? new Color(185, 28, 28) : new Color(148, 163, 184));
         btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 11));
         btnHapus.setBorder(new EmptyBorder(4, 10, 4, 10));
         btnHapus.addActionListener(e -> {
+            if (!isOwner) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Akses ditolak! Anda hanya dapat menghapus project buatan Anda sendiri.",
+                        "Tidak Diizinkan",
+                        JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             int confirm = JOptionPane.showConfirmDialog(
                     this,
                     "Yakin ingin menghapus project \"" + project.getName() + "\" beserta semua segment dan task di dalamnya?",
@@ -230,7 +256,7 @@ public class ProjectsDoto extends JFrame {
                     JOptionPane.YES_NO_OPTION,
                     JOptionPane.WARNING_MESSAGE);
             if (confirm == JOptionPane.YES_OPTION) {
-                String res = Project.delete(project.getId());
+                String res = Project.delete(project.getId(), currentUser.getId());
                 if ("SUCCESS".equals(res)) {
                     refreshProjectCards();
                 } else {
@@ -239,11 +265,12 @@ public class ProjectsDoto extends JFrame {
             }
         });
 
-        bottomRow.add(lblOpen, BorderLayout.WEST);
-        bottomRow.add(btnHapus, BorderLayout.EAST);
+        bottomRow.add(btnAnggota);
+        bottomRow.add(btnHapus);
 
         card.add(badge);
         card.add(lblName);
+        card.add(lblOpen);
         card.add(bottomRow);
 
         card.addMouseListener(new MouseAdapter() {
@@ -266,6 +293,106 @@ public class ProjectsDoto extends JFrame {
         });
 
         return card;
+    }
+
+    private void showMembersDialog(Project project, boolean isOwner) {
+        JDialog dialog = new JDialog(this, "Anggota Project: " + project.getName(), true);
+        dialog.setSize(420, 380);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout(12, 12));
+
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(new EmptyBorder(14, 16, 14, 16));
+
+        DefaultListModel<String> listModel = new DefaultListModel<>();
+        JList<String> listView = new JList<>(listModel);
+        java.util.List<User> currentMembers = new java.util.ArrayList<>();
+
+        Runnable reloadMembers = () -> {
+            listModel.clear();
+            currentMembers.clear();
+            currentMembers.addAll(Project.getMembers(project.getId()));
+            for (User m : currentMembers) {
+                String tag = m.getId().equals(project.getCreatedBy()) ? " (Owner)" : "";
+                listModel.addElement(m.getUsername() + " — " + m.getEmail() + tag);
+            }
+        };
+        reloadMembers.run();
+
+        content.add(new JLabel("Daftar Anggota Project:"), BorderLayout.NORTH);
+        content.add(new JScrollPane(listView), BorderLayout.CENTER);
+
+        JPanel bottomPanel = new JPanel();
+        bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.Y_AXIS));
+
+        if (isOwner) {
+            JComboBox<User> cmbUsers = new JComboBox<>();
+            for (User u : User.getAllUsers()) {
+                cmbUsers.addItem(u);
+            }
+            cmbUsers.setRenderer(new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                        boolean isSelected, boolean cellHasFocus) {
+                    super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                    if (value instanceof User u) {
+                        setText(u.getUsername() + " (" + u.getEmail() + ")");
+                    }
+                    return this;
+                }
+            });
+
+            JPanel addRow = new JPanel(new BorderLayout(8, 0));
+            addRow.add(cmbUsers, BorderLayout.CENTER);
+            JButton btnTambah = new JButton("+ Tambah");
+            btnTambah.addActionListener(e -> {
+                User picked = (User) cmbUsers.getSelectedItem();
+                if (picked != null) {
+                    String res = Project.addMember(project.getId(), picked.getId());
+                    if ("SUCCESS".equals(res)) {
+                        reloadMembers.run();
+                    } else {
+                        JOptionPane.showMessageDialog(dialog, res, "Gagal", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            });
+            addRow.add(btnTambah, BorderLayout.EAST);
+
+            JButton btnKeluarkan = new JButton("Keluarkan Anggota Terpilih");
+            btnKeluarkan.setAlignmentX(Component.LEFT_ALIGNMENT);
+            btnKeluarkan.addActionListener(e -> {
+                int idx = listView.getSelectedIndex();
+                if (idx < 0 || idx >= currentMembers.size()) {
+                    JOptionPane.showMessageDialog(dialog, "Pilih anggota yang akan dikeluarkan terlebih dahulu.");
+                    return;
+                }
+                User target = currentMembers.get(idx);
+                if (target.getId().equals(project.getCreatedBy())) {
+                    JOptionPane.showMessageDialog(dialog, "Pembuat project (Owner) tidak dapat dikeluarkan.");
+                    return;
+                }
+                String res = Project.removeMember(project.getId(), target.getId());
+                if ("SUCCESS".equals(res)) {
+                    reloadMembers.run();
+                } else {
+                    JOptionPane.showMessageDialog(dialog, res, "Gagal", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+
+            bottomPanel.add(new JLabel("Invite Anggota Baru:"));
+            bottomPanel.add(Box.createVerticalStrut(4));
+            bottomPanel.add(addRow);
+            bottomPanel.add(Box.createVerticalStrut(8));
+            bottomPanel.add(btnKeluarkan);
+        } else {
+            JLabel lblNote = new JLabel("Hanya pembuat project (Owner) yang dapat menambah/mengeluarkan anggota.");
+            lblNote.setForeground(Color.GRAY);
+            bottomPanel.add(lblNote);
+        }
+
+        content.add(bottomPanel, BorderLayout.SOUTH);
+        dialog.add(content, BorderLayout.CENTER);
+        dialog.setVisible(true);
     }
 
     public static void main(String[] args) {
