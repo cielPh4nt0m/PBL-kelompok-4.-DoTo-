@@ -242,6 +242,12 @@ public class Task {
 
     public static String create(UUID projectId, String projectKey, UUID segmentId, String title,
                                 String priority, String uiStatus, UUID assigneeId, UUID createdBy) {
+        return createWithDescription(projectId, projectKey, segmentId, title, "", priority, uiStatus, assigneeId, createdBy);
+    }
+
+    public static String createWithDescription(UUID projectId, String projectKey, UUID segmentId, String title,
+                                               String description, String priority, String uiStatus,
+                                               UUID assigneeId, UUID createdBy) {
         if (projectId == null || segmentId == null) {
             return "Project atau Segment tidak valid.";
         }
@@ -255,8 +261,8 @@ public class Task {
         }
 
         String seqSql = "UPDATE projects SET next_seq = COALESCE(next_seq, 1) + 1 WHERE id = ? RETURNING next_seq - 1";
-        String insertSql = "INSERT INTO tasks (id, project_id, segment_id, seq, display_id, title, status, priority, assignee_id, created_by) " +
-                           "VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String insertSql = "INSERT INTO tasks (id, project_id, segment_id, seq, display_id, title, description, status, priority, assignee_id, created_by) " +
+                           "VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (var c = DBHelper.getConnection()) {
             c.setAutoCommit(false);
@@ -278,10 +284,11 @@ public class Task {
                     psIns.setInt(3, seq);
                     psIns.setString(4, displayId);
                     psIns.setString(5, title.trim());
-                    psIns.setString(6, toDbStatus(uiStatus));
-                    psIns.setString(7, priority != null ? priority.trim().toLowerCase() : "medium");
-                    psIns.setObject(8, assigneeId != null ? assigneeId : actorId);
-                    psIns.setObject(9, actorId);
+                    psIns.setString(6, description != null ? description.trim() : "");
+                    psIns.setString(7, toDbStatus(uiStatus));
+                    psIns.setString(8, priority != null ? priority.trim().toLowerCase() : "medium");
+                    psIns.setObject(9, assigneeId != null ? assigneeId : actorId);
+                    psIns.setObject(10, actorId);
                     psIns.executeUpdate();
                 }
                 c.commit();
@@ -305,9 +312,50 @@ public class Task {
         return DBHelper.executeQuery(sql, toDbStatus(uiStatus), taskId);
     }
 
-    public static void updateBySegment(UUID segmentId, String title, String uiStatus) {
+    public static String getDescriptionBySegment(UUID segmentId) {
+        if (segmentId == null) return "";
+        String sql = "SELECT description FROM tasks WHERE segment_id = ? LIMIT 1";
+        try (var c = DBHelper.getConnection();
+             var ps = c.prepareStatement(sql)) {
+            ps.setObject(1, segmentId);
+            try (var rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String desc = rs.getString("description");
+                    return desc != null ? desc : "";
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return "";
+    }
+
+    public static String getPriorityBySegment(UUID segmentId) {
+        if (segmentId == null) return "MEDIUM";
+        String sql = "SELECT priority FROM tasks WHERE segment_id = ? LIMIT 1";
+        try (var c = DBHelper.getConnection();
+             var ps = c.prepareStatement(sql)) {
+            ps.setObject(1, segmentId);
+            try (var rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String p = rs.getString("priority");
+                    return (p != null && !p.isBlank()) ? p.trim().toUpperCase() : "MEDIUM";
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return "MEDIUM";
+    }
+
+    public static void updateBySegment(UUID segmentId, String title, String description, String uiStatus) {
+        updateBySegment(segmentId, title, description, "medium", uiStatus);
+    }
+
+    public static void updateBySegment(UUID segmentId, String title, String description, String priority, String uiStatus) {
         if (segmentId == null) return;
-        String sql = "UPDATE tasks SET title = ?, status = ? WHERE segment_id = ?";
-        DBHelper.executeQuery(sql, title, toDbStatus(uiStatus), segmentId);
+        String dbPrio = (priority != null && !priority.isBlank()) ? priority.trim().toLowerCase() : "medium";
+        String sql = "UPDATE tasks SET title = ?, description = ?, priority = ?, status = ? WHERE segment_id = ?";
+        DBHelper.executeQuery(sql, title, description != null ? description.trim() : "", dbPrio, toDbStatus(uiStatus), segmentId);
     }
 }

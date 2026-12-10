@@ -219,6 +219,13 @@ public class RegisterDoto extends JFrame {
             new LoginDoto().setVisible(true);
         } else {
             JOptionPane.showMessageDialog(this, hasil, "Registrasi Gagal", JOptionPane.ERROR_MESSAGE);
+            if (hasil != null && hasil.startsWith("Username ")) {
+                txtUsername.requestFocus();
+                txtUsername.selectAll();
+            } else if (hasil != null && hasil.startsWith("Email ")) {
+                txtEmail.requestFocus();
+                txtEmail.selectAll();
+            }
         }
     }
 

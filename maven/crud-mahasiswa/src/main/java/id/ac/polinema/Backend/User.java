@@ -80,20 +80,40 @@ public class User {
         return null;
     }
 
+    public static boolean isUsernameTaken(String username) {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1";
+        try (var c = DBHelper.getConnection();
+             var ps = c.prepareStatement(sql)) {
+            ps.setString(1, username.trim());
+            try (var rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public String register(String username, String email, String password) {
-        // 1. Cek apakah username atau email sudah pernah terdaftar
-        String checkSql = "SELECT username, email FROM users WHERE username = ? OR email = ? LIMIT 1";
+        String cleanUsername = username.trim();
+        String cleanEmail = email.trim();
+
+        // 1. Cek apakah username atau email sudah pernah terdaftar (case-insensitive)
+        String checkSql = "SELECT username, email FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)";
         try (var c = DBHelper.getConnection();
              var psCheck = c.prepareStatement(checkSql)) {
-            psCheck.setString(1, username.trim());
-            psCheck.setString(2, email.trim());
+            psCheck.setString(1, cleanUsername);
+            psCheck.setString(2, cleanEmail);
             try (var rs = psCheck.executeQuery()) {
-                if (rs.next()) {
-                    if (username.trim().equalsIgnoreCase(rs.getString("username"))) {
-                        return "Username '" + username + "' sudah digunakan!";
+                while (rs.next()) {
+                    if (cleanUsername.equalsIgnoreCase(rs.getString("username"))) {
+                        return "Username '" + cleanUsername + "' sudah digunakan! Silakan pilih username lain.";
                     }
-                    if (email.trim().equalsIgnoreCase(rs.getString("email"))) {
-                        return "Email '" + email + "' sudah terdaftar!";
+                    if (cleanEmail.equalsIgnoreCase(rs.getString("email"))) {
+                        return "Email '" + cleanEmail + "' sudah terdaftar!";
                     }
                 }
             }
