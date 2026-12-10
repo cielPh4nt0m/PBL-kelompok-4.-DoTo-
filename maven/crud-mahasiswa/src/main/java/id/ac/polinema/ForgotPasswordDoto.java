@@ -2,8 +2,12 @@ package id.ac.polinema;
 
 import id.ac.polinema.backend.User;
 import java.awt.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.sql.SQLException;
+import java.util.HexFormat;
 import java.util.regex.Pattern;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -620,6 +624,16 @@ public class ForgotPasswordDoto extends JFrame {
         return null;
     }
 
+    public static String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 tidak tersedia", e);
+        }
+    }
+
     public static String validateNewPassword(String newPassword, String confirmPassword, String currentPassword) {
         if (newPassword == null || newPassword.isEmpty() || confirmPassword == null || confirmPassword.isEmpty()) {
             return "Password baru dan konfirmasi wajib diisi!";
@@ -630,8 +644,14 @@ public class ForgotPasswordDoto extends JFrame {
         if (!newPassword.equals(confirmPassword)) {
             return "Konfirmasi password tidak cocok dengan password baru!";
         }
-        if (currentPassword != null && currentPassword.equals(newPassword)) {
-            return "Password baru harus berbeda dari password lama!";
+        if (currentPassword != null) {
+            String inputHash = sha256Hex(newPassword);
+            String storedHash = sha256Hex(currentPassword);
+            if (MessageDigest.isEqual(
+                    inputHash.getBytes(StandardCharsets.UTF_8),
+                    storedHash.getBytes(StandardCharsets.UTF_8))) {
+                return "Password baru harus berbeda dari password lama!";
+            }
         }
         return null;
     }
