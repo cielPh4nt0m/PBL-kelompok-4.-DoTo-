@@ -82,7 +82,7 @@ public class SegmentDoto extends JFrame {
         scrollCards.setOpaque(false);
         scrollCards.getViewport().setOpaque(false);
         scrollCards.setBorder(null);
-        scrollCards.setPreferredSize(new Dimension(0, 255));
+        scrollCards.setPreferredSize(new Dimension(0, 345));
         scrollCards.getHorizontalScrollBar().setUnitIncrement(16);
 
         // ================= TABEL RINGKASAN SEGMENT (kiri bawah) =================
@@ -95,7 +95,7 @@ public class SegmentDoto extends JFrame {
         lblTableTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblTableTitle.setForeground(UIComponents.TEXT_DARK);
 
-        String[] cols = {"No", "Posisi", "Nama Segment", "ID Segment"};
+        String[] cols = {"No", "Posisi", "Nama Segment", "Prioritas", "Deskripsi Tugas", "ID Segment"};
         tableModel = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -132,7 +132,7 @@ public class SegmentDoto extends JFrame {
         if (initialProject != null) {
             this.currentProject = initialProject;
         } else {
-            List<Project> projects = Project.getAll();
+            List<Project> projects = Project.getAllForUser(currentUser != null ? currentUser.getId() : null);
             this.currentProject = projects.isEmpty() ? null : projects.get(0);
         }
         reloadSegments();
@@ -156,34 +156,59 @@ public class SegmentDoto extends JFrame {
         lblProjMeta.setText("Project " + selected.getKey() + " (" + selected.getName() + ") — "
                 + currentSegments.size() + " segment aktif.");
 
+        boolean isMember = currentUser != null && Project.isMember(selected.getId(), currentUser.getId());
+
         int no = 1;
         for (Segment seg : currentSegments) {
-            segmentsBoardPanel.add(buildSegmentCard(seg));
+            String desc = Task.getDescriptionBySegment(seg.getId());
+            String prio = Task.getPriorityBySegment(seg.getId());
+            segmentsBoardPanel.add(buildSegmentCard(seg, desc, prio, isMember));
             tableModel.addRow(new Object[]{
                 no++,
                 seg.getPosition(),
                 seg.getName(),
+                prio,
+                (desc != null && !desc.isBlank()) ? desc : "-",
                 seg.getId() != null ? seg.getId().toString() : "-"
             });
         }
 
-        // Kartu paling kanan: Add segment.
-        segmentsBoardPanel.add(buildAddSegmentCard(selected));
+        // Kartu paling kanan: Add segment (khusus anggota project).
+        if (isMember) {
+            segmentsBoardPanel.add(buildAddSegmentCard(selected));
+        } else {
+            UIComponents.RoundedPanel readOnlyCard = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 165));
+            readOnlyCard.setBorderColor(new Color(255, 255, 255, 225));
+            readOnlyCard.setPreferredSize(new Dimension(245, 180));
+            readOnlyCard.setLayout(new BorderLayout());
+            readOnlyCard.setBorder(new EmptyBorder(16, 16, 16, 16));
+            JLabel lblRO = new JLabel("<html><b>Mode Lihat Saja</b><br><br>Anda belum ditambahkan sebagai anggota project ini.</html>");
+            lblRO.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            lblRO.setForeground(UIComponents.TEXT_MUTED);
+            lblRO.setVerticalAlignment(SwingConstants.TOP);
+            readOnlyCard.add(lblRO, BorderLayout.CENTER);
+            segmentsBoardPanel.add(readOnlyCard);
+        }
         segmentsBoardPanel.revalidate();
         segmentsBoardPanel.repaint();
 
     }
 
-    private JPanel buildSegmentCard(Segment seg) {
+    private JPanel buildSegmentCard(Segment seg, String desc, String prio, boolean isMember) {
         UIComponents.RoundedPanel card = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 185));
         card.setBorderColor(new Color(255, 255, 255, 230));
-        card.setPreferredSize(new Dimension(240, 190));
+        card.setPreferredSize(new Dimension(240, 320));
         card.setLayout(new BorderLayout(0, 10));
         card.setBorder(new EmptyBorder(16, 16, 16, 16));
 
-        // Bagian Atas: Nama Segment & Badge Posisi
+        // Bagian Atas: Nama Segment + Badge Posisi + Badge Prioritas
+        JPanel topWrapper = new JPanel();
+        topWrapper.setOpaque(false);
+        topWrapper.setLayout(new BoxLayout(topWrapper, BoxLayout.Y_AXIS));
+
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
+        top.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblName = new JLabel(seg.getName());
         lblName.setFont(new Font("Segoe UI", Font.BOLD, 15));
@@ -199,29 +224,84 @@ public class SegmentDoto extends JFrame {
         top.add(lblName, BorderLayout.WEST);
         top.add(posBadge, BorderLayout.EAST);
 
-        // Info tengah
-        JLabel lblInfo = new JLabel("<html>Kolom alur kerja Kanban pada proyek ini.</html>");
+        // Badge Prioritas
+        String pText = (prio != null && !prio.isBlank()) ? prio.toUpperCase() : "MEDIUM";
+        Color pBg;
+        Color pFg;
+        switch (pText) {
+            case "URGENT":
+                pBg = new Color(254, 226, 226);
+                pFg = new Color(220, 38, 38);
+                break;
+            case "HIGH":
+                pBg = new Color(254, 243, 199);
+                pFg = new Color(217, 119, 6);
+                break;
+            case "LOW":
+                pBg = new Color(241, 245, 249);
+                pFg = new Color(100, 116, 139);
+                break;
+            default:
+                pBg = new Color(219, 234, 254);
+                pFg = new Color(37, 99, 235);
+                break;
+        }
+        JPanel prioRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        prioRow.setOpaque(false);
+        prioRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        prioRow.setBorder(new EmptyBorder(6, 0, 0, 0));
+        UIComponents.RoundedPanel prioBadge = new UIComponents.RoundedPanel(8, pBg);
+        prioBadge.setBorder(new EmptyBorder(2, 8, 2, 8));
+        JLabel lblPrio = new JLabel(pText);
+        lblPrio.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        lblPrio.setForeground(pFg);
+        prioBadge.add(lblPrio);
+        prioRow.add(prioBadge);
+
+        topWrapper.add(top);
+        topWrapper.add(prioRow);
+
+        // Info tengah: Deskripsi tugas
+        String displayDesc = (desc != null && !desc.isBlank()) ? desc : "Belum ada deskripsi tugas.";
+        JLabel lblInfo = new JLabel("<html><body style='width:190px'>" + displayDesc + "</body></html>");
         lblInfo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblInfo.setForeground(UIComponents.TEXT_MUTED);
+        lblInfo.setVerticalAlignment(SwingConstants.TOP);
 
         // Tombol Edit & Hapus di Bawah
         JPanel actions = new JPanel(new GridLayout(1, 2, 8, 0));
         actions.setOpaque(false);
 
-        UIComponents.RoundedButton btnEdit = new UIComponents.RoundedButton("Edit", new Color(224, 242, 254));
-        btnEdit.setForeground(new Color(3, 105, 161));
+        UIComponents.RoundedButton btnEdit = new UIComponents.RoundedButton("Edit",
+                isMember ? new Color(224, 242, 254) : new Color(241, 245, 249));
+        btnEdit.setForeground(isMember ? new Color(3, 105, 161) : new Color(148, 163, 184));
         btnEdit.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnEdit.addActionListener(e -> showEditDialog(seg));
+        btnEdit.addActionListener(e -> {
+            if (!isMember) {
+                JOptionPane.showMessageDialog(this, "Akses ditolak! Anda belum ditambahkan sebagai anggota project ini.",
+                        "Tidak Diizinkan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            showEditDialog(seg);
+        });
 
-        UIComponents.RoundedButton btnHapus = new UIComponents.RoundedButton("Hapus", new Color(254, 226, 226));
-        btnHapus.setForeground(new Color(185, 28, 28));
+        UIComponents.RoundedButton btnHapus = new UIComponents.RoundedButton("Hapus",
+                isMember ? new Color(254, 226, 226) : new Color(241, 245, 249));
+        btnHapus.setForeground(isMember ? new Color(185, 28, 28) : new Color(148, 163, 184));
         btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnHapus.addActionListener(e -> hapusSegment(seg));
+        btnHapus.addActionListener(e -> {
+            if (!isMember) {
+                JOptionPane.showMessageDialog(this, "Akses ditolak! Anda belum ditambahkan sebagai anggota project ini.",
+                        "Tidak Diizinkan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            hapusSegment(seg);
+        });
 
         actions.add(btnEdit);
         actions.add(btnHapus);
 
-        card.add(top, BorderLayout.NORTH);
+        card.add(topWrapper, BorderLayout.NORTH);
         card.add(lblInfo, BorderLayout.CENTER);
         card.add(actions, BorderLayout.SOUTH);
         return card;
@@ -230,7 +310,7 @@ public class SegmentDoto extends JFrame {
     private JPanel buildAddSegmentCard(Project selectedProject) {
         UIComponents.RoundedPanel addCard = new UIComponents.RoundedPanel(18, new Color(255, 255, 255, 165));
         addCard.setBorderColor(new Color(255, 255, 255, 225));
-        addCard.setPreferredSize(new Dimension(245, 235));
+        addCard.setPreferredSize(new Dimension(245, 320));
         addCard.setLayout(new BoxLayout(addCard, BoxLayout.Y_AXIS));
         addCard.setBorder(new EmptyBorder(14, 16, 14, 16));
 
@@ -240,8 +320,12 @@ public class SegmentDoto extends JFrame {
         lblAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         txtNewSegment = new UIComponents.RoundedTextField("Judul");
-        txtNewSegment.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        txtNewSegment.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         txtNewSegment.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        UIComponents.RoundedTextField txtDesc = new UIComponents.RoundedTextField("Deskripsi tugas");
+        txtDesc.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        txtDesc.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblKategori = new JLabel("Kategori:");
         lblKategori.setFont(new Font("Segoe UI", Font.PLAIN, 11));
@@ -251,26 +335,42 @@ public class SegmentDoto extends JFrame {
         String[] kategoriOpts = {"Idea", "Todo", "In Progress", "Needs Review", "Done"};
         JComboBox<String> cmbKategori = new JComboBox<>(kategoriOpts);
         cmbKategori.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        cmbKategori.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        cmbKategori.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
         cmbKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblPrioritas = new JLabel("Prioritas:");
+        lblPrioritas.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblPrioritas.setForeground(UIComponents.TEXT_MUTED);
+        lblPrioritas.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        String[] prioOpts = {"Low", "Medium", "High", "Urgent"};
+        JComboBox<String> cmbPrioritas = new JComboBox<>(prioOpts);
+        cmbPrioritas.setSelectedItem("Medium");
+        cmbPrioritas.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        cmbPrioritas.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        cmbPrioritas.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         UIComponents.GradientButton btnAdd = new UIComponents.GradientButton(
                 "Add segment", UIComponents.PINK_START, UIComponents.PINK_END);
-        btnAdd.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        btnAdd.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         btnAdd.setAlignmentX(Component.LEFT_ALIGNMENT);
         btnAdd.addActionListener(e -> {
             String judul = txtNewSegment.getText().trim();
+            String deskripsi = txtDesc.getText().trim();
             if (judul.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Judul wajib diisi!");
                 return;
             }
             String kategori = (String) cmbKategori.getSelectedItem();
+            String prioritas = (String) cmbPrioritas.getSelectedItem();
             String fullName = judul + " (" + kategori + ")";
             UUID segId = Segment.createAndGetId(selectedProject.getId(), fullName);
             if (segId != null) {
                 UUID uid = currentUser != null ? currentUser.getId() : null;
-                Task.create(selectedProject.getId(), selectedProject.getKey(), segId, judul, "medium", kategori, uid, uid);
+                Task.createWithDescription(selectedProject.getId(), selectedProject.getKey(), segId,
+                        judul, deskripsi, prioritas, kategori, uid, uid);
                 txtNewSegment.setText("");
+                txtDesc.setText("");
                 reloadSegments();
             } else {
                 JOptionPane.showMessageDialog(this, "Gagal menambah segment & task.", "Gagal", JOptionPane.ERROR_MESSAGE);
@@ -278,26 +378,48 @@ public class SegmentDoto extends JFrame {
         });
 
         addCard.add(lblAdd);
-        addCard.add(Box.createVerticalStrut(8));
+        addCard.add(Box.createVerticalStrut(6));
         addCard.add(txtNewSegment);
-        addCard.add(Box.createVerticalStrut(8));
+        addCard.add(Box.createVerticalStrut(6));
+        addCard.add(txtDesc);
+        addCard.add(Box.createVerticalStrut(6));
         addCard.add(lblKategori);
-        addCard.add(Box.createVerticalStrut(4));
+        addCard.add(Box.createVerticalStrut(2));
         addCard.add(cmbKategori);
-        addCard.add(Box.createVerticalStrut(10));
+        addCard.add(Box.createVerticalStrut(6));
+        addCard.add(lblPrioritas);
+        addCard.add(Box.createVerticalStrut(2));
+        addCard.add(cmbPrioritas);
+        addCard.add(Box.createVerticalStrut(8));
         addCard.add(btnAdd);
         return addCard;
     }
 
     private void showEditDialog(Segment seg) {
         JTextField txtNama = new JTextField(seg.getName());
+        JTextArea txtDeskripsi = new JTextArea(Task.getDescriptionBySegment(seg.getId()), 3, 20);
+        txtDeskripsi.setLineWrap(true);
+        txtDeskripsi.setWrapStyleWord(true);
+        JScrollPane scrollDesc = new JScrollPane(txtDeskripsi);
         JTextField txtPosisi = new JTextField(String.valueOf(seg.getPosition()));
         String[] kategoriOpts = {"Idea", "Todo", "In Progress", "Needs Review", "Done"};
         JComboBox<String> cmbKategori = new JComboBox<>(kategoriOpts);
 
+        String[] prioOpts = {"Low", "Medium", "High", "Urgent"};
+        JComboBox<String> cmbPrioritas = new JComboBox<>(prioOpts);
+        String curPrio = Task.getPriorityBySegment(seg.getId());
+        for (String optPrio : prioOpts) {
+            if (optPrio.equalsIgnoreCase(curPrio)) {
+                cmbPrioritas.setSelectedItem(optPrio);
+                break;
+            }
+        }
+
         Object[] fields = {
             "Judul:", txtNama,
+            "Deskripsi Tugas:", scrollDesc,
             "Kategori:", cmbKategori,
+            "Prioritas:", cmbPrioritas,
             "Urutan Posisi:", txtPosisi
         };
 
@@ -309,13 +431,15 @@ public class SegmentDoto extends JFrame {
                     JOptionPane.showMessageDialog(this, "Judul wajib diisi!");
                     return;
                 }
+                String newDesc = txtDeskripsi.getText().trim();
                 String kategori = (String) cmbKategori.getSelectedItem();
+                String prioritas = (String) cmbPrioritas.getSelectedItem();
                 String cleanJudul = newName.replaceAll("\\s*\\((Idea|Todo|In Progress|Needs Review|Done)\\)$", "");
                 newName = cleanJudul + " (" + kategori + ")";
                 int newPos = Integer.parseInt(txtPosisi.getText().trim());
                 String res = Segment.update(seg.getId(), newName, newPos);
                 if ("SUCCESS".equals(res)) {
-                    Task.updateBySegment(seg.getId(), cleanJudul, kategori);
+                    Task.updateBySegment(seg.getId(), cleanJudul, newDesc, prioritas, kategori);
                     reloadSegments();
                 } else {
                     JOptionPane.showMessageDialog(this, res, "Gagal", JOptionPane.ERROR_MESSAGE);
