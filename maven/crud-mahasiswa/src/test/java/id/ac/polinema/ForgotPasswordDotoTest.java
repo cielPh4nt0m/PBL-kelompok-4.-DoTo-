@@ -43,4 +43,14 @@ public class ForgotPasswordDotoTest {
         assertNotNull(ForgotPasswordDoto.validateNewPassword("oldpass", "oldpass", "oldpass"));
         assertNull(ForgotPasswordDoto.validateNewPassword("newpass1", "newpass1", "oldpass"));
     }
+
+    @Test
+    public void testSha256HashComparison() {
+        String h1 = ForgotPasswordDoto.sha256Hex("rahasia123");
+        String h2 = ForgotPasswordDoto.sha256Hex("rahasia123");
+        String h3 = ForgotPasswordDoto.sha256Hex("rahasia456");
+        assertEquals(64, h1.length());
+        assertEquals(h1, h2);
+        assertNotEquals(h1, h3);
+    }
 }
