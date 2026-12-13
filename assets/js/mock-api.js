@@ -409,6 +409,37 @@
     return [201, taskDTO(t)];
   });
 
+  /* Ringkasan dashboard (meniru 4 view database: v_project_summary, v_user_workload, v_task_detail, v_task_history_detail). Read-only. */
+  route('GET', '/dashboard', function () {
+    var u = me(); sweep();
+    var mine = db.projects.filter(function (p) { return isMember(p.id, u.id); });
+    var ids = mine.map(function (p) { return p.id; });
+    var count = function (pid, st) { return db.tasks.filter(function (t) { return t.projectId === pid && !t.archivedAt && t.status === st; }).length; };
+    var projects = mine.map(function (p) {
+      var segs = db.segments.filter(function (x) { return x.projectId === p.id; }).length;
+      var all = db.tasks.filter(function (t) { return t.projectId === p.id; }).length;
+      return { id: p.id, key: p.key, name: p.name, segmentCount: segs, totalTasks: all, idea: count(p.id, 'idea'), todo: count(p.id, 'todo'),
+        inProgress: count(p.id, 'in_progress'), needsReview: count(p.id, 'needs_review'), done: count(p.id, 'done'),
+        archived: db.tasks.filter(function (t) { return t.projectId === p.id && t.archivedAt; }).length };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var own = db.tasks.filter(function (t) { return t.assigneeId === u.id && !t.archivedAt; });
+    var st = function (s_) { return own.filter(function (t) { return t.status === s_; }).length; };
+    var workload = { activeTasks: st('idea') + st('todo') + st('in_progress') + st('needs_review'), idea: st('idea'), todo: st('todo'), inProgress: st('in_progress'), needsReview: st('needs_review'),
+      highPriority: own.filter(function (t) { return t.status !== 'done' && (t.priority === 'high' || t.priority === 'urgent'); }).length };
+    var proj = function (id) { return db.projects.filter(function (p) { return p.id === id; })[0] || {}; };
+    var tasks = db.tasks.filter(function (t) { return !t.archivedAt && ids.indexOf(t.projectId) >= 0; })
+      .sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, 8).map(function (t) {
+        var a = userById(t.assigneeId) || {}, sg = db.segments.filter(function (x) { return x.id === t.segmentId; })[0] || {};
+        return { displayId: t.displayId, title: t.title, projectKey: proj(t.projectId).key, segmentName: sg.name || null, status: t.status, priority: t.priority,
+          dueDate: t.dueDate, assigneeName: a.name || null, assigneeUsername: a.username || null, updatedAt: t.updatedAt };
+      });
+    var byId = {}; db.tasks.forEach(function (t) { byId[t.id] = t; });
+    var activity = db.history.filter(function (h) { return byId[h.taskId] && ids.indexOf(byId[h.taskId].projectId) >= 0; })
+      .sort(function (a, b) { return b.createdAt - a.createdAt; }).slice(0, 12)
+      .map(function (h) { return Object.assign(histDTO(h), { taskDisplayId: byId[h.taskId].displayId }); });
+    return [200, { projects: projects, workload: workload, tasks: tasks, activity: activity, generatedAt: Date.now() }];
+  });
+
   route('GET', '/tasks/search', function (c) {
     me(); sweep();
     var q = (c.query.q || '').toLowerCase(), inc = c.query.includeArchived === 'true' || c.query.includeArchived === '1', pid = null, aid = null;
