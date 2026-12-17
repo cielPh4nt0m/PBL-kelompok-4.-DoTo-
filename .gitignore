@@ -3,3 +3,6 @@ mcp/node_modules/
 
 # graphify cache
 graphify-out/cache/
+
+# local presentation guide
+PRESENTASI-DB-GUIDE.md
