@@ -3,6 +3,7 @@ import { api, errorText } from './api.js';
 import { packDescription, unpackMeta, DEFAULT_DUE_DAYS } from './meta.js';
 import { permission, startNotifier } from './notify.js';
 import { initSecurityPage } from './security.js';
+import { renderDashboardViews } from './dashboard-views.js';
 import {
   holdButton,
   initNotificationsPage,
@@ -11,7 +12,6 @@ import {
   initProfilePage,
   initSettingsPage,
 } from './pages/profile-settings.js';
-import { renderDashboardViews } from './dashboard-views.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -505,8 +505,6 @@ function initWelcomePage() {
           </a>
         </div>
       `;
-      dash.insertAdjacentHTML('beforeend', '<div id="dashViews"></div>');
-renderDashboardViews(document.getElementById('dashViews'));
       return;
     }
     const mine = DotoTasks.mine();
@@ -554,7 +552,9 @@ renderDashboardViews(document.getElementById('dashViews'));
           <p>Kelola seluruh proyek tim dan pengaturan token API →</p>
         </a>
       </div>
+      <div id="dashViews"></div>
     `;
+    renderDashboardViews(document.getElementById('dashViews'));
   }
   const refresh = async () => {
     try {

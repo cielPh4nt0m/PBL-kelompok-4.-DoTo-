@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "backend/routes.php": {
-    "mtime": 1796175216.5535462,
-    "seen": 1796175695.7735891,
-    "ast_hash": "9196fc4a053bffec2d436ee31d859e4d",
+    "mtime": 1796815353.2641711,
+    "seen": 1797480697.4914286,
+    "ast_hash": "789e1daaa8db0249a3eea8579c694456",
     "semantic_hash": ""
   },
   "backend/src/Auth/AuthContext.php": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "backend/src/Controllers/AuthController.php": {
-    "mtime": 1796175209.667499,
-    "seen": 1796175695.7736065,
-    "ast_hash": "56b3a9290252c9f9708b6209a321d49b",
+    "mtime": 1797300081.2579455,
+    "seen": 1797480697.491435,
+    "ast_hash": "ef9350f48a4cb43ec8188116aeae59ef",
     "semantic_hash": ""
   },
   "backend/src/Controllers/MeController.php": {
@@ -396,27 +396,27 @@
     "semantic_hash": ""
   },
   "docs/img/cdm.png": {
-    "mtime": 1795486578.9344065,
-    "seen": 1795571119.5546198,
-    "ast_hash": "7101627cdb782ebb0977c883f1fac61f",
+    "mtime": 1796653853.4402533,
+    "seen": 1797480697.49155,
+    "ast_hash": "cd4447bb05863842503be5503a09b3e5",
     "semantic_hash": ""
   },
   "docs/img/cdm.svg": {
-    "mtime": 1795486575.0795164,
-    "seen": 1795571119.5546207,
-    "ast_hash": "24e685d02c8c8da4d672f2b786aac498",
+    "mtime": 1796653851.7052436,
+    "seen": 1797480697.491551,
+    "ast_hash": "fb8ef21cd802831d2c6b1a888938b8e6",
     "semantic_hash": ""
   },
   "docs/img/pdm.png": {
-    "mtime": 1795486579.5314944,
-    "seen": 1795571119.5546298,
-    "ast_hash": "437c33c9493ef2b49e4c6f55f0920b97",
+    "mtime": 1796653855.3802638,
+    "seen": 1797480697.491559,
+    "ast_hash": "60b3e927ed031f71ae360b2349e7c20d",
     "semantic_hash": ""
   },
   "docs/img/pdm.svg": {
-    "mtime": 1795486575.1245167,
-    "seen": 1795571119.5546312,
-    "ast_hash": "ca6df24dc6df0e34ce08943d12745d75",
+    "mtime": 1796653853.5062535,
+    "seen": 1797480697.49156,
+    "ast_hash": "2383c0e884a50b9304c56714da01d979",
     "semantic_hash": ""
   },
   "public/assets/img/bisnis-1.png": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "public/assets/js/fe-shell.js": {
-    "mtime": 1796175316.239223,
-    "seen": 1796175695.7737834,
-    "ast_hash": "bbea6732509f3130d7a8f6fd4d6905a8",
+    "mtime": 1797480668.1659245,
+    "seen": 1797480697.491497,
+    "ast_hash": "50ed38b217741b865f10f8e79a947d4b",
     "semantic_hash": ""
   },
   "AGENTS.md": {
@@ -873,6 +873,36 @@
     "mtime": 1796175092.302691,
     "seen": 1796175695.7738395,
     "ast_hash": "24a316ebe09d3dac6598a70abfeafa3b",
+    "semantic_hash": ""
+  },
+  "backend/src/Controllers/DashboardController.php": {
+    "mtime": 1796815266.6082997,
+    "seen": 1797480697.4914367,
+    "ast_hash": "9b5e8583179d548e03eeb03f8f401ac5",
+    "semantic_hash": ""
+  },
+  "backend/src/Repositories/DashboardRepository.php": {
+    "mtime": 1796815266.6082997,
+    "seen": 1797480697.4914556,
+    "ast_hash": "32500199a2517ffd22a982f22f0200ec",
+    "semantic_hash": ""
+  },
+  "backend/src/Services/DashboardService.php": {
+    "mtime": 1796815266.6082997,
+    "seen": 1797480697.4914691,
+    "ast_hash": "b4d7ed783ac54a17fb1a49024545950e",
+    "semantic_hash": ""
+  },
+  "public/assets/js/dashboard-views.js": {
+    "mtime": 1797480649.633828,
+    "seen": 1797480697.4914947,
+    "ast_hash": "dffb807ad5c1e72e9af8215561bf7b14",
+    "semantic_hash": ""
+  },
+  "docs/CDM_PDM_DoTo_Kelompok4.pdf": {
+    "mtime": 1796653859.1516776,
+    "seen": 1797480697.4915488,
+    "ast_hash": "11bde6ee544beff5842a936c831f53eb",
     "semantic_hash": ""
   }
 }
