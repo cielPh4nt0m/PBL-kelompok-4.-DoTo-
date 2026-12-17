@@ -44,4 +44,24 @@ final class ProjectRepository
             'created_at' => $row['created_at'],
         ]);
     }
+
+    public static function deleteById(\PDO $pdo, string $projectId): void
+    {
+        $pdo->prepare('DELETE tt FROM task_tags tt INNER JOIN tasks t ON t.id = tt.task_id WHERE t.project_id = ?')
+            ->execute([$projectId]);
+        $pdo->prepare('DELETE th FROM task_history th INNER JOIN tasks t ON t.id = th.task_id WHERE t.project_id = ?')
+            ->execute([$projectId]);
+        $pdo->prepare('DELETE taq FROM task_archive_queue taq INNER JOIN tasks t ON t.id = taq.task_id WHERE t.project_id = ?')
+            ->execute([$projectId]);
+        $pdo->prepare('DELETE tah FROM task_assignment_history tah INNER JOIN tasks t ON t.id = tah.task_id WHERE t.project_id = ?')
+            ->execute([$projectId]);
+        $pdo->prepare('DELETE FROM tasks WHERE project_id = ?')
+            ->execute([$projectId]);
+        $pdo->prepare('DELETE FROM segments WHERE project_id = ?')
+            ->execute([$projectId]);
+        $pdo->prepare('DELETE FROM project_members WHERE project_id = ?')
+            ->execute([$projectId]);
+        $pdo->prepare('DELETE FROM projects WHERE id = ?')
+            ->execute([$projectId]);
+    }
 }

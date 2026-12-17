@@ -4,18 +4,45 @@ import { initLayout, showPageError } from '../layout.js';
 
 const content = document.getElementById('content');
 
+function cancelProjectBtn(p) {
+  const btn = h('button', {
+    class: 'project-cancel-btn',
+    type: 'button',
+    title: `Batalkan / hapus proyek ${p.name}`,
+    'aria-label': `Batalkan proyek ${p.name}`,
+    onclick: async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!window.confirm(`Batalkan / hapus proyek "${p.name}" (${p.key}) beserta seluruh tugasnya?`)) return;
+      btn.disabled = true;
+      try {
+        await api.del(`/projects/${encodeURIComponent(p.key)}`);
+        await render();
+      } catch (ex) {
+        btn.disabled = false;
+        window.alert(errorText(ex));
+      }
+    },
+  }, '×');
+  return btn;
+}
+
 function projectCard(p) {
-  return h('a', { class: 'project-card g2', href: `board.html?key=${encodeURIComponent(p.key)}` },
-    h('span', { class: 'key' }, p.key),
-    h('h3', {}, p.name),
-    h('p', {}, 'Open board →'));
+  return h('div', { class: 'project-card g2 project-card-wrap' },
+    h('a', { class: 'project-card-link', href: `board.html?key=${encodeURIComponent(p.key)}` },
+      h('span', { class: 'key' }, p.key),
+      h('h3', {}, p.name),
+      h('p', {}, 'Open board →')),
+    cancelProjectBtn(p));
 }
 
 function projectRow(p) {
-  return h('a', { class: 'project-row', href: `board.html?key=${encodeURIComponent(p.key)}` },
-    h('span', { class: 'key' }, p.key),
-    h('b', {}, p.name),
-    h('span', { class: 'go' }, 'Open board →'));
+  return h('div', { class: 'project-row' },
+    h('a', { class: 'project-row-link', href: `board.html?key=${encodeURIComponent(p.key)}` },
+      h('span', { class: 'key' }, p.key),
+      h('b', {}, p.name),
+      h('span', { class: 'go' }, 'Open board →')),
+    cancelProjectBtn(p));
 }
 
 async function render() {

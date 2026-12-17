@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Database;
 use App\Http\ConflictException;
+use App\Http\HttpException;
 use App\Http\NotFoundException;
 use App\Repositories\ProjectMemberRepository;
 use App\Repositories\ProjectRepository;
@@ -53,5 +54,19 @@ final class ProjectService
             throw new NotFoundException('Project not found');
         }
         return $project;
+    }
+
+    public static function deleteProject(string $key, string $actorUserId): void
+    {
+        $pdo = Database::connection();
+        $project = self::getProjectByKeyOrThrow($key);
+
+        if ($project['created_by'] !== $actorUserId && !ProjectMemberRepository::isMember($pdo, $project['id'], $actorUserId)) {
+            throw new HttpException(403, 'Only project members can cancel this project');
+        }
+
+        Database::transaction(function (\PDO $tx) use ($project): void {
+            ProjectRepository::deleteById($tx, $project['id']);
+        });
     }
 }

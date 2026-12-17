@@ -47,6 +47,15 @@ final class ProjectController
         return Response::json(TaskService::toProjectDTO($project));
     }
 
+    public static function delete(Request $req): Response
+    {
+        $auth = Authenticator::resolveUser($req);
+
+        ProjectService::deleteProject($req->params['key'], $auth->user['id']);
+
+        return Response::json(['ok' => true]);
+    }
+
     public static function board(Request $req): Response
     {
         Authenticator::resolveUser($req);

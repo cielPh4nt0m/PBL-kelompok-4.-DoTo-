@@ -49,6 +49,7 @@ return function (Router $router): void {
     $router->add('GET', '/api/projects', [ProjectController::class, 'list']);
     $router->add('POST', '/api/projects', [ProjectController::class, 'create']);
     $router->add('GET', '/api/projects/:key', [ProjectController::class, 'get']);
+    $router->add('DELETE', '/api/projects/:key', [ProjectController::class, 'delete']);
     $router->add('GET', '/api/projects/:key/board', [ProjectController::class, 'board']);
     $router->add('GET', '/api/projects/:key/members', [ProjectMemberController::class, 'list']);
     $router->add('POST', '/api/projects/:key/members', [ProjectMemberController::class, 'add']);
