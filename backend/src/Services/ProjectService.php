@@ -58,11 +58,10 @@ final class ProjectService
 
     public static function deleteProject(string $key, string $actorUserId): void
     {
-        $pdo = Database::connection();
         $project = self::getProjectByKeyOrThrow($key);
 
-        if ($project['created_by'] !== $actorUserId && !ProjectMemberRepository::isMember($pdo, $project['id'], $actorUserId)) {
-            throw new HttpException(403, 'Only project members can cancel this project');
+        if ($project['created_by'] !== $actorUserId) {
+            throw new HttpException(403, 'Hanya pembuat proyek yang dapat membatalkan/menghapus proyek ini');
         }
 
         Database::transaction(function (\PDO $tx) use ($project): void {

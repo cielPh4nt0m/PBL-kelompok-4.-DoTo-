@@ -3,6 +3,7 @@ import { h } from '../dom.js';
 import { initLayout, showPageError } from '../layout.js';
 
 const content = document.getElementById('content');
+let currentUser = null;
 
 function cancelProjectBtn(p) {
   const btn = h('button', {
@@ -28,24 +29,31 @@ function cancelProjectBtn(p) {
 }
 
 function projectCard(p) {
-  return h('div', { class: 'project-card g2 project-card-wrap' },
+  const isOwner = currentUser && p.createdBy === currentUser.id;
+  const children = [
     h('a', { class: 'project-card-link', href: `board.html?key=${encodeURIComponent(p.key)}` },
       h('span', { class: 'key' }, p.key),
       h('h3', {}, p.name),
       h('p', {}, 'Open board →')),
-    cancelProjectBtn(p));
+  ];
+  if (isOwner) children.push(cancelProjectBtn(p));
+  return h('div', { class: 'project-card g2 project-card-wrap' }, ...children);
 }
 
 function projectRow(p) {
-  return h('div', { class: 'project-row' },
+  const isOwner = currentUser && p.createdBy === currentUser.id;
+  const children = [
     h('a', { class: 'project-row-link', href: `board.html?key=${encodeURIComponent(p.key)}` },
       h('span', { class: 'key' }, p.key),
       h('b', {}, p.name),
       h('span', { class: 'go' }, 'Open board →')),
-    cancelProjectBtn(p));
+  ];
+  if (isOwner) children.push(cancelProjectBtn(p));
+  return h('div', { class: 'project-row' }, ...children);
 }
 
-async function render() {
+async function render(me) {
+  if (me) currentUser = me;
   const projects = await api.get('/projects');
 
   const keyInput = h('input', { placeholder: 'KEY (e.g. WEB)', maxlength: 10, 'aria-label': 'Project key',
