@@ -167,7 +167,7 @@ function buildSidebar() {
     <section class="projects hide-c" aria-label="Projects" id="sidebarProjects">
       <div class="projects-head">
         <h2>Projects</h2>
-        <button class="add" id="addBtn" aria-label="Tambah tugas" title="Tambah tugas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Tambah tugas</span></button>
+        <button class="add" id="addBtn" aria-label="Kelola proyek" title="Kelola proyek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Proyek</span></button>
       </div>
       <div id="projectListNav">
         <div class="prow">
@@ -358,7 +358,7 @@ async function init() {
     $('tt').removeAttribute('aria-invalid');
     $('addBtn').focus();
   };
-  $('addBtn').onclick = openM;
+  $('addBtn').onclick = () => window.dotoGo('projects.html');
   $('cancel').onclick = closeM;
   scrim.addEventListener('mousedown', (e) => {
     if (e.target === scrim) closeM();
