@@ -54,6 +54,11 @@ erDiagram
         string two_factor_secret
         string two_factor_pending_secret
         text two_factor_backup_codes
+        string email_otp_hash
+        string email_otp_purpose
+        datetime email_otp_expires_at
+        integer email_otp_attempts
+        datetime email_otp_sent_at
         integer session_version
         datetime deleted_at
         datetime created_at
@@ -224,6 +229,11 @@ erDiagram
         VARCHAR(64) two_factor_secret "NULL"
         VARCHAR(64) two_factor_pending_secret "NULL"
         TEXT two_factor_backup_codes "NULL"
+        CHAR(64) email_otp_hash "NULL"
+        VARCHAR(24) email_otp_purpose "NULL"
+        BIGINT email_otp_expires_at "NULL"
+        INT email_otp_attempts "DEFAULT 0"
+        BIGINT email_otp_sent_at "NULL"
         INT session_version "DEFAULT 1"
         BIGINT deleted_at "NULL"
         BIGINT created_at
@@ -352,6 +362,11 @@ Kolom tanpa keterangan `NULL` bersifat `NOT NULL`.
 | `two_factor_secret` | `VARCHAR(64)` | NULL | `NULL` | - | Secret TOTP Base32 aktif |
 | `two_factor_pending_secret` | `VARCHAR(64)` | NULL | `NULL` | - | Secret TOTP sementara sebelum verifikasi aktivasi |
 | `two_factor_backup_codes` | `TEXT` | NULL | `NULL` | - | JSON array hash SHA-256 kode cadangan sekali pakai |
+| `email_otp_hash` | `CHAR(64)` | NULL | `NULL` | - | Hash SHA-256 OTP email (`{purpose}:{user_id}:{code}`) |
+| `email_otp_purpose` | `VARCHAR(24)` | NULL | `NULL` | - | Tujuan OTP aktif (`password_reset` atau `email_verify`) |
+| `email_otp_expires_at` | `BIGINT` | NULL | `NULL` | - | Waktu kedaluwarsa OTP (Unix epoch ms, TTL 10 menit) |
+| `email_otp_attempts` | `INT` | NOT NULL | `0` | - | Jumlah percobaan salah OTP aktif (maks 5 sebelum hangus) |
+| `email_otp_sent_at` | `BIGINT` | NULL | `NULL` | - | Waktu pengiriman OTP terakhir untuk cooldown 60 detik (epoch ms) |
 | `session_version` | `INT` | NOT NULL | `1` | - | Versi sesi untuk invalidasi sesi lama (ganti password / logout semua / hapus akun) |
 | `deleted_at` | `BIGINT` | NULL | `NULL` | - | Cap waktu anonimasi/penghapusan akun (epoch ms, `NULL` = aktif) |
 | `created_at` | `BIGINT` | NOT NULL | - | - | Waktu pembuatan akun (Unix epoch ms) |

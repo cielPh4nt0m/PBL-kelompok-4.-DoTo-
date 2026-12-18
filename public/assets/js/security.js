@@ -7,9 +7,10 @@ export const MIN_PASSWORD = 6;
 export function makeActions(api) {
   return {
     changePassword: (currentPassword, newPassword) => api.post('/me/password', { currentPassword, newPassword }),
-    resetPassword: (newPassword) => api.post('/me/password', { newPassword, reset: true }),
+    resetPassword: (code, newPassword) => api.post('/me/password', { code, newPassword, reset: true }),
     requestReset: () => api.post('/me/password-reset'),
-    verifyEmail: () => api.post('/me/email/verify'),
+    sendVerifyOtp: () => api.post('/me/email/send-otp'),
+    verifyEmail: (code) => api.post('/me/email/verify', { code }),
     setupTwoFactor: () => api.post('/me/2fa/setup'),
     enableTwoFactor: (code) => api.post('/me/2fa/enable', { code }),
     disableTwoFactor: (code) => api.post('/me/2fa/disable', { code }),
@@ -72,7 +73,6 @@ export function initSecurityPage(ctx) {
   const { api, toast, esc, holdButton } = ctx;
   const A = makeActions(api);
   let me = ctx.getUser();
-  const st = { resetSent: false, verifySent: false };
   const S = 'width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   const ic = {
     lock: `<svg ${S}><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`,
@@ -100,13 +100,11 @@ export function initSecurityPage(ctx) {
   function render() {
     me = ctx.getUser() || me;
     const google = me.authProvider === 'google' || me.hasPassword === false;
-    const resetNote = st.resetSent ? `<p class="sec-sim">Tautan reset dikirim ke ${esc(me.email)}. Template email belum tersedia. <button type="button" class="sec-chip sm" data-act="reset-sim">Klik untuk atur ulang (simulasi)</button></p>` : '';
-    const verifyNote = st.verifySent ? `<p class="sec-sim">Tautan verifikasi dikirim ke ${esc(me.email)}. Silakan cek Gmail/email Anda. Template email belum tersedia. <button type="button" class="sec-chip sm" data-act="verify-sim">Klik untuk verifikasi</button></p>` : '';
     const rowsAuth = [
       google ? ctl('key', 'Change Password', 'Kata sandi akun ini dikelola oleh Google.', badge('Google')) : link('pw', 'key', 'Change Password', 'Perbarui kata sandi akun Anda.'),
-      google ? '' : ctl('help', 'Forgot Password', 'Reset kata sandi jika Anda lupa.', '<button type="button" class="sec-chip" data-act="reset">Reset</button>', resetNote),
+      google ? '' : ctl('help', 'Forgot Password', 'Reset kata sandi jika Anda lupa.', '<button type="button" class="sec-chip" data-act="reset">Reset</button>'),
       ctl('shield', 'Two-Factor Authentication (2FA)', google ? 'Keamanan dua langkah dikelola oleh Google.' : 'Tambahkan lapisan keamanan ekstra pada akun Anda.', google ? badge('Dikelola Google') : sw('2fa', Boolean(me.twoFactorEnabled), 'Two-Factor Authentication')),
-      ctl('mail', 'Email Verification', 'Verifikasi alamat email untuk keamanan tambahan.', me.emailVerified === false ? '<button type="button" class="sec-chip" data-act="verify">Verifikasi</button>' : badge('Terverifikasi', 'ok'), verifyNote),
+      ctl('mail', 'Email Verification', 'Verifikasi alamat email untuk keamanan tambahan.', me.emailVerified === false ? '<button type="button" class="sec-chip" data-act="verify">Verifikasi</button>' : badge('Terverifikasi', 'ok')),
     ].join('');
     const dev = detectDevice();
     $('secLeft').innerHTML =
@@ -142,8 +140,10 @@ export function initSecurityPage(ctx) {
   const head = (title, desc) => `<h3>${title}</h3>${desc ? `<p class="sec-p">${desc}</p>` : ''}`;
   const foot = (primary, formId) => `<div class="sec-actions"><button type="button" class="ap-btn ap-reset" data-close="1"><span>Batal</span></button>${primary ? `<button type="submit" class="ap-btn ap-save" form="${formId}"><span>${primary}</span></button>` : ''}</div>`;
 
-  const pwModal = (reset) => modal(head(reset ? 'Atur ulang kata sandi' : 'Change Password', reset ? 'Masukkan kata sandi baru untuk akun Anda.' : 'Masukkan kata sandi saat ini, lalu kata sandi baru.') +
-    `<form id="secForm" data-kind="${reset ? 'reset' : 'pw'}" novalidate>${reset ? '' : field('secCur', 'Kata sandi saat ini', 'password', 'autocomplete="current-password"')}${field('secNew', 'Kata sandi baru', 'password', 'autocomplete="new-password"')}${field('secConf', 'Konfirmasi kata sandi baru', 'password', 'autocomplete="new-password"')}</form>${foot('Simpan', 'secForm')}`);
+  const pwModal = (reset) => modal(head(reset ? 'Atur ulang kata sandi' : 'Change Password', reset ? `Masukkan kode OTP 6 digit yang dikirim ke <b data-no-i18n="1">${esc(me.email)}</b>, lalu masukkan kata sandi baru.` : 'Masukkan kata sandi saat ini, lalu kata sandi baru.') +
+    `<form id="secForm" data-kind="${reset ? 'reset' : 'pw'}" novalidate>${reset ? field('secOtp', 'Kode OTP email (6 digit)', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" data-no-i18n="1"') + '<div class="sec-otp-resend"><button type="button" class="sec-chip sm" data-act="resend-reset-otp">Kirim ulang OTP</button></div>' : field('secCur', 'Kata sandi saat ini', 'password', 'autocomplete="current-password"')}${field('secNew', 'Kata sandi baru', 'password', 'autocomplete="new-password"')}${field('secConf', 'Konfirmasi kata sandi baru', 'password', 'autocomplete="new-password"')}</form>${foot('Simpan', 'secForm')}`);
+  const verifyEmailModal = () => modal(head('Verifikasi Email', `Masukkan kode OTP 6 digit yang dikirim ke <b data-no-i18n="1">${esc(me.email)}</b>.`) +
+    `<form id="secForm" data-kind="verify-email" novalidate>${field('secVerifyOtp', 'Kode OTP email (6 digit)', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" data-no-i18n="1"')}<div class="sec-otp-resend"><button type="button" class="sec-chip sm" data-act="resend-verify-otp">Kirim ulang OTP</button></div></form>${foot('Verifikasi', 'secForm')}`);
   const twoOffModal = () => modal(head('Nonaktifkan 2FA', 'Masukkan kode 6 digit dari aplikasi authenticator, atau salah satu kode cadangan.') + `<form id="secForm" data-kind="2fa-off" novalidate>${field('secCode', 'Kode autentikasi', 'text', 'inputmode="text" autocomplete="one-time-code" maxlength="11" data-no-i18n="1"')}</form>${foot('Nonaktifkan', 'secForm')}`);
   const infoModal = () => modal(head('Informasi Pengelolaan Data') + '<p class="sec-p">Data akun (profil, proyek, dan tugas) disimpan di akun Anda dan hanya dapat dilihat anggota proyek sesuai pengaturan visibilitas profil.</p><p class="sec-p">Preferensi notifikasi, tampilan, dan AI disimpan per akun atau per perangkat. Riwayat aktivitas AI mengikuti pilihan retensi di AI Preferences.</p><p class="sec-p">Data profil, proyek, tugas, preferensi notifikasi, dan log keamanan tersimpan di server akun Doto Anda.</p><p class="sec-p">Anda dapat mengunduh salinan data kapan saja lewat Download Data Akun, dan menghapus akun lewat Danger Zone.</p>' + foot(''));
   const delModal = () => modal(head('Hapus akun', 'Akun Anda akan dianonimkan: nama dan email dilepas, semua sesi berakhir. Tugas, komentar, dan riwayat tetap ada tanpa identitas Anda, dan proyek yang Anda buat tetap ada.') +
@@ -176,13 +176,23 @@ export function initSecurityPage(ctx) {
     e.preventDefault();
     try {
       if (kind === 'pw' || kind === 'reset') {
+        const otp = kind === 'reset' ? val('secOtp').replace(/\D/g, '') : '';
+        const otpErr = kind === 'reset' && !/^\d{6}$/.test(otp) ? 'Kode OTP harus 6 digit angka.' : '';
         const v = { current: val('secCur'), next: val('secNew'), confirm: val('secConf') };
         const errs = validatePasswords(v, kind === 'pw');
-        setErr('secCur-msg', errs.current); setErr('secNew-msg', errs.next); setErr('secConf-msg', errs.confirm);
-        if (Object.keys(errs).length) return;
-        await (kind === 'pw' ? A.changePassword(v.current, v.next) : A.resetPassword(v.next));
-        st.resetSent = false;
-        closeModal(); render(); toast('Kata sandi berhasil diperbarui.');
+        setErr('secOtp-msg', otpErr); setErr('secCur-msg', errs.current); setErr('secNew-msg', errs.next); setErr('secConf-msg', errs.confirm);
+        if (otpErr || Object.keys(errs).length) return;
+        await (kind === 'pw' ? A.changePassword(v.current, v.next) : A.resetPassword(otp, v.next));
+        closeModal(); await refresh(); toast('Kata sandi berhasil diperbarui.');
+      } else if (kind === 'verify-email') {
+        const otp = val('secVerifyOtp').replace(/\D/g, '');
+        if (!/^\d{6}$/.test(otp)) {
+          setErr('secVerifyOtp-msg', 'Kode OTP harus 6 digit angka.');
+          return;
+        }
+        setErr('secVerifyOtp-msg', '');
+        await A.verifyEmail(otp);
+        closeModal(); await refresh(); toast('Email berhasil diverifikasi.');
       } else if (kind === '2fa-on') {
         const r = await A.enableTwoFactor(val('secCode').trim());
         await refresh(); showBackupCodes(r.backupCodes);
@@ -193,6 +203,8 @@ export function initSecurityPage(ctx) {
     } catch (err) {
       const msg = errorText(err);
       if (kind === 'pw' && /current\s*password|lama|tidak sesuai|salah|incorrect/i.test(msg)) setErr('secCur-msg', /currentPassword/i.test(msg) ? 'Kata sandi saat ini wajib diisi.' : msg);
+      else if (kind === 'reset' && /otp|kedaluwarsa|kode/i.test(msg)) setErr('secOtp-msg', msg);
+      else if (kind === 'verify-email') setErr('secVerifyOtp-msg', msg);
       else if ((kind === 'pw' || kind === 'reset') && /berbeda|same|different/i.test(msg)) setErr('secNew-msg', msg);
       else if (kind.startsWith('2fa')) setErr('secCode-msg', /code/i.test(msg) ? 'Kode tidak valid. Coba lagi.' : msg);
       else toast(msg);
@@ -237,11 +249,23 @@ export function initSecurityPage(ctx) {
       }
       switch (b.dataset.act) {
         case 'pw': pwModal(false); break;
-        case 'reset': await A.requestReset(); st.resetSent = true; render(); toast('Tautan reset dikirim ke email Anda.'); break;
-        case 'reset-sim': pwModal(true); break;
+        case 'reset':
+          b.disabled = true;
+          try {
+            await A.requestReset();
+            toast('Kode OTP reset dikirim ke email Anda.');
+            pwModal(true);
+          } finally { b.disabled = false; }
+          break;
         case '2fa': if (me.twoFactorEnabled) twoOffModal(); else await startTwoFactor(); break;
-        case 'verify': st.verifySent = true; render(); break;
-        case 'verify-sim': await A.verifyEmail(); st.verifySent = false; await refresh(); toast('Email berhasil diverifikasi.'); break;
+        case 'verify':
+          b.disabled = true;
+          try {
+            await A.sendVerifyOtp();
+            toast('Kode OTP verifikasi dikirim ke email Anda.');
+            verifyEmailModal();
+          } finally { b.disabled = false; }
+          break;
         case 'ai': ctx.go('ai-preferences.html'); break;
         case 'info': infoModal(); break;
         case 'dl': await doDownload(); break;
@@ -250,9 +274,23 @@ export function initSecurityPage(ctx) {
       }
     } catch (err) { toast(errorText(err)); }
   });
-  $('secModal').addEventListener('click', (e) => {
+  $('secModal').addEventListener('click', async (e) => {
     const t = e.target;
     if (t === $('secModal') || (t.closest && t.closest('[data-close]'))) { closeModal(); return; }
+    const actBtn = t.closest && t.closest('[data-act]');
+    if (actBtn) {
+      const act = actBtn.dataset.act;
+      if (act === 'resend-reset-otp' || act === 'resend-verify-otp') {
+        actBtn.disabled = true;
+        try {
+          if (act === 'resend-reset-otp') await A.requestReset();
+          else await A.sendVerifyOtp();
+          toast('Kode OTP baru telah dikirim ke email Anda.');
+        } catch (err) { toast(errorText(err)); }
+        finally { actBtn.disabled = false; }
+        return;
+      }
+    }
     const copy = t.closest && t.closest('[data-copy]');
     if (copy && navigator.clipboard) navigator.clipboard.writeText(copy.dataset.copy).then(() => toast('Kode cadangan disalin.')).catch(() => {});
     const copyKey = t.closest && t.closest('[data-copy-key]');

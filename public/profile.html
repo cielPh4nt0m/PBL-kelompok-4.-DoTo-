@@ -23,7 +23,17 @@
         <div class="pf-sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
         <div class="pf-body">
           <h2 data-i18n="secA">A. Informasi Profil</h2>
-          <div class="pf-verify" id="pfVerify" hidden role="status"><div><b id="pfVerifyTxt"></b><small data-i18n="verifyNote"></small></div><button type="button" class="pf-btn pf-save" id="pfVerifyBtn" data-i18n="verifyBtn">Klik untuk verifikasi</button></div>
+          <div class="pf-verify" id="pfVerify" hidden role="status">
+            <div><b id="pfVerifyTxt"></b><small data-i18n="verifyNote"></small></div>
+            <div class="pf-verify-actions">
+              <button type="button" class="pf-btn pf-save" id="pfSendOtpBtn" data-i18n="sendOtpBtn">Kirim Kode OTP</button>
+              <div class="pf-verify-otp" id="pfOtpWrap" hidden>
+                <input type="text" id="pfOtpInput" class="otp-input pf-otp-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digit OTP" data-no-i18n="1" aria-label="Kode OTP">
+                <button type="button" class="pf-btn pf-save" id="pfVerifyBtn" data-i18n="verifyBtn">Verifikasi</button>
+                <button type="button" class="pf-btn pf-cancel" id="pfResendOtpBtn" data-no-i18n="1">Kirim ulang</button>
+              </div>
+            </div>
+          </div>
           <div class="pf-a">
             <div class="pf-photo"><div class="pf-av" id="pfAvatar" aria-label="Foto profil"></div>
               <button type="button" class="pf-link" id="pfPhotoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="photo">Ganti Foto</span></button><input type="file" id="pfFile" accept="image/*" hidden></div>

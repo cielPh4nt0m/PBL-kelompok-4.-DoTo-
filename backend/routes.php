@@ -20,6 +20,9 @@ return function (Router $router): void {
     $router->add('POST', '/api/auth/register', [AuthController::class, 'register']);
     $router->add('POST', '/api/auth/login', [AuthController::class, 'login']);
     $router->add('POST', '/api/auth/google', [AuthController::class, 'google']);
+    $router->add('POST', '/api/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+    $router->add('POST', '/api/auth/verify-reset-otp', [AuthController::class, 'verifyResetOtp']);
+    $router->add('POST', '/api/auth/reset-password', [AuthController::class, 'resetPassword']);
     $router->add('POST', '/api/auth/logout', [AuthController::class, 'logout']);
     $router->add('POST', '/api/auth/logout-all', [SecurityController::class, 'logoutAll']);
 
@@ -27,6 +30,7 @@ return function (Router $router): void {
 
     $router->add('GET', '/api/me', [MeController::class, 'me']);
     $router->add('PATCH', '/api/me', [MeController::class, 'update']);
+    $router->add('POST', '/api/me/email/send-otp', [MeController::class, 'sendEmailVerificationOtp']);
     $router->add('POST', '/api/me/email/verify', [MeController::class, 'verifyEmail']);
     $router->add('POST', '/api/me/password', [MeController::class, 'changePassword']);
     $router->add('POST', '/api/me/password-reset', [SecurityController::class, 'requestPasswordReset']);

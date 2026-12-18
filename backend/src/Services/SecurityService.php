@@ -140,23 +140,27 @@ final class SecurityService
     }
 
     /**
-     * @return array{sent:bool,email:string}
+     * @return array{sent:bool,email?:string,cooldown?:bool,expiresInSeconds:int,cooldownSeconds:int}
      */
     public static function requestPasswordReset(array $user, ?string $ip = null): array
     {
+        $res = EmailOtpService::issueAndSend(
+            $user,
+            EmailOtpService::PURPOSE_PASSWORD_RESET,
+            $ip,
+            true
+        );
+
         SecurityAuditRepository::record(
             Database::connection(),
             $user['id'],
             'password_reset_request',
             'ok',
-            null,
+            'security_panel',
             $ip
         );
 
-        return [
-            'sent' => true,
-            'email' => $user['email'],
-        ];
+        return $res;
     }
 
     public static function exportAccount(array $user, ?string $ip = null): array
@@ -278,6 +282,11 @@ final class SecurityService
                 'two_factor_secret' => null,
                 'two_factor_pending_secret' => null,
                 'two_factor_backup_codes' => null,
+                'email_otp_hash' => null,
+                'email_otp_purpose' => null,
+                'email_otp_expires_at' => null,
+                'email_otp_attempts' => 0,
+                'email_otp_sent_at' => null,
                 'deleted_at' => $nowMs,
                 'session_version' => (int) ($user['session_version'] ?? 1) + 1,
             ]);

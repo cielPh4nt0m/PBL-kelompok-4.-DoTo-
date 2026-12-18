@@ -175,6 +175,9 @@ Header opsional `X-Client-Channel: web|cli|agent` dan `X-Agent-Name` dicatat pad
 | `POST` | `/api/auth/register` | `{username, email, password}` — buat akun baru (tanpa login) |
 | `POST` | `/api/auth/login` | `{login, password, code?}` — login username/email + verifikasi 2FA bila aktif (tanpa login) |
 | `POST` | `/api/auth/google` | `{credential}` atau `{idToken}` — login/registrasi Google OAuth (tanpa login) |
+| `POST` | `/api/auth/forgot-password` | `{login}` — kirim kode OTP 6 digit ke email akun untuk reset kata sandi (tanpa login) |
+| `POST` | `/api/auth/verify-reset-otp` | `{login, code}` — validasi kode OTP 6 digit sebelum menyetel kata sandi baru (tanpa login) |
+| `POST` | `/api/auth/reset-password` | `{login, code, newPassword}` — verifikasi & konsumsi OTP, lalu perbarui kata sandi (tanpa login) |
 | `POST` | `/api/auth/logout` | Akhiri sesi browser saat ini |
 | `POST` | `/api/auth/logout-all` | Putus seluruh sesi aktif dengan menaikkan `session_version` |
 
@@ -184,9 +187,10 @@ Header opsional `X-Client-Channel: web|cli|agent` dan `X-Agent-Name` dicatat pad
 |---|---|---|
 | `GET` | `/api/users/check` | Cek ketersediaan `?username=` atau `?email=` |
 | `GET` / `PATCH` | `/api/me` | Ambil atau perbarui profil (`name`, `username`, `email`, `role`, `bio`, `teamKey`, `avatarUrl`, `visibility`) |
-| `POST` | `/api/me/email/verify` | Tandai/verifikasi email akun |
-| `POST` | `/api/me/password` | Ubah atau reset password `{currentPassword?, newPassword, reset?}` |
-| `POST` | `/api/me/password-reset` | Permintaan reset password & pencatatan audit keamanan |
+| `POST` | `/api/me/email/send-otp` | Kirim kode OTP 6 digit ke email akun aktif untuk verifikasi |
+| `POST` | `/api/me/email/verify` | `{code}` — verifikasi email akun menggunakan kode OTP 6 digit |
+| `POST` | `/api/me/password` | Ubah atau reset password `{currentPassword?, newPassword, reset?, code?}` (`code` wajib saat `reset: true`) |
+| `POST` | `/api/me/password-reset` | Kirim kode OTP reset kata sandi ke email akun aktif & catat audit keamanan |
 | `GET` / `PUT` | `/api/me/notification-preferences` | Ambil atau simpan preferensi notifikasi user ke server |
 | `POST` | `/api/me/2fa/setup` | Hasilkan secret TOTP & URI provisioning 2FA |
 | `POST` | `/api/me/2fa/enable` | `{code}` — aktifkan 2FA & terbitkan 8 kode cadangan |

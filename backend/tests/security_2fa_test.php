@@ -9,6 +9,7 @@ use App\Auth\Authenticator;
 use App\Config;
 use App\Controllers\MeController;
 use App\Database;
+use App\Http\HttpException;
 use App\Http\UnauthorizedException;
 use App\Http\ValidationException;
 use App\Request;
@@ -18,8 +19,10 @@ use App\Services\ProjectService;
 use App\Services\SegmentService;
 use App\Services\TaskService;
 use App\Services\UserService;
+use App\Support\Mailer;
 use App\Support\Totp;
 
+putenv('MAIL_DRIVER=memory');
 Config::load(dirname(__DIR__));
 
 // Gunakan buffer output agar pemanggilan session_start/setcookie di CLI tidak terhalang output awal.
@@ -334,6 +337,128 @@ try {
     $check($disableRes['status'] === 200 && $disableRes['data']['enabled'] === false, 'disableTwoFactor menonaktifkan 2FA');
     $meAfterDisable = $readResponse($router->dispatch($makeRequest('GET', '/api/me', null, $authHeaderA)));
     $check($meAfterDisable['data']['twoFactorEnabled'] === false, 'MeDTO twoFactorEnabled=false setelah disable');
+
+    // 2h2. Email OTP Verification & Password Reset
+    Mailer::clearOutbox();
+    $verifyWithoutOtp = false;
+    try {
+        $router->dispatch($makeRequest('POST', '/api/me/email/verify', ['code' => '123456'], $authHeaderA));
+    } catch (ValidationException $e) {
+        $verifyWithoutOtp = ($e->statusCode === 400);
+    }
+    $check($verifyWithoutOtp, 'verifyEmail menolak kode tanpa OTP aktif');
+
+    $sendVerifyRes = $readResponse($router->dispatch($makeRequest('POST', '/api/me/email/send-otp', [], $authHeaderA)));
+    $check($sendVerifyRes['status'] === 200 && $sendVerifyRes['data']['sent'] === true, 'sendEmailVerificationOtp berhasil');
+    $check(count(Mailer::outbox()) === 1, 'Mailer outbox mencatat 1 email verifikasi');
+    $verifyOtpCode = Mailer::outbox()[0]['code'];
+    $check(preg_match('/^\d{6}$/', $verifyOtpCode) === 1, 'OTP verifikasi 6 digit');
+
+    $cooldownHit = false;
+    try {
+        $router->dispatch($makeRequest('POST', '/api/me/email/send-otp', [], $authHeaderA));
+    } catch (HttpException $e) {
+        $cooldownHit = ($e->statusCode === 429);
+    }
+    $check($cooldownHit, 'sendEmailVerificationOtp menegakkan cooldown 60 detik (429)');
+
+    $wrongOtpCode = $verifyOtpCode === '000000' ? '111111' : '000000';
+    $wrongVerifyRejected = false;
+    try {
+        $router->dispatch($makeRequest('POST', '/api/me/email/verify', ['code' => $wrongOtpCode], $authHeaderA));
+    } catch (ValidationException $e) {
+        $wrongVerifyRejected = ($e->statusCode === 400);
+    }
+    $check($wrongVerifyRejected, 'verifyEmail menolak kode OTP salah');
+
+    $verifyOkRes = $readResponse($router->dispatch($makeRequest('POST', '/api/me/email/verify', ['code' => $verifyOtpCode], $authHeaderA)));
+    $check($verifyOkRes['status'] === 200 && $verifyOkRes['data']['emailVerified'] === true, 'verifyEmail dengan kode benar menandai emailVerified=true');
+
+    // Ubah email mereset emailVerified dan menghapus OTP lama
+    $emailA2 = 't2fa2_' . $rand . '@example.test';
+    $patchEmailRes = $readResponse($router->dispatch($makeRequest('PATCH', '/api/me', ['email' => $emailA2], $authHeaderA)));
+    $check($patchEmailRes['status'] === 200 && $patchEmailRes['data']['emailVerified'] === false, 'ganti email mereset emailVerified=false');
+
+    // Bypass reset:true tanpa OTP harus ditolak
+    $bypassRejected = false;
+    try {
+        $router->dispatch($makeRequest('POST', '/api/me/password', ['newPassword' => 'bypass999', 'reset' => true], $authHeaderA));
+    } catch (ValidationException $e) {
+        $bypassRejected = ($e->statusCode === 400);
+    }
+    $check($bypassRejected, 'changePassword reset=true tanpa kode OTP ditolak');
+
+    // Authenticated password reset dengan OTP
+    Mailer::clearOutbox();
+    $reqResetRes = $readResponse($router->dispatch($makeRequest('POST', '/api/me/password-reset', [], $authHeaderA)));
+    $check($reqResetRes['status'] === 200 && $reqResetRes['data']['sent'] === true, 'requestPasswordReset mengirim OTP');
+    $authResetCode = Mailer::outbox()[0]['code'];
+    $passA3 = 'rahasia789';
+    $resetAuthRes = $readResponse($router->dispatch($makeRequest(
+        'POST',
+        '/api/me/password',
+        ['reset' => true, 'code' => $authResetCode, 'newPassword' => $passA3],
+        $authHeaderA
+    )));
+    $check($resetAuthRes['status'] === 200 && $resetAuthRes['data']['ok'] === true, 'changePassword reset=true dengan OTP valid berhasil');
+
+    // Public forgot-password anti-enumeration (akun tidak ada -> 200 tanpa kirim email)
+    Mailer::clearOutbox();
+    $unknownForgot = $readResponse($router->dispatch($makeRequest(
+        'POST',
+        '/api/auth/forgot-password',
+        ['login' => 'tidak_ada_' . $rand . '@example.test']
+    )));
+    $check($unknownForgot['status'] === 200 && $unknownForgot['data']['sent'] === true, 'forgotPassword akun tidak terdaftar tetap 200');
+    $check(count(Mailer::outbox()) === 0, 'forgotPassword akun tidak terdaftar tidak mengirim email');
+
+    // Public forgot-password + lockout 5x percobaan salah
+    $pdo->prepare('UPDATE users SET email_otp_sent_at = NULL WHERE id = ?')->execute([$userAId]);
+    $pubForgot1 = $readResponse($router->dispatch($makeRequest('POST', '/api/auth/forgot-password', ['login' => $emailA2])));
+    $check($pubForgot1['status'] === 200 && count(Mailer::outbox()) === 1, 'forgotPassword mengirim OTP ke email aktif');
+    $pubCode1 = Mailer::outbox()[0]['code'];
+    $wrongPubCode = $pubCode1 === '999999' ? '888888' : '999999';
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $failedAttempt = false;
+        try {
+            $router->dispatch($makeRequest('POST', '/api/auth/verify-reset-otp', ['login' => $emailA2, 'code' => $wrongPubCode]));
+        } catch (ValidationException $e) {
+            $failedAttempt = ($e->statusCode === 400);
+        }
+        $check($failedAttempt, 'verifyResetOtp salah percobaan #' . ($attempt + 1) . ' ditolak');
+    }
+    $lockedOut = false;
+    try {
+        $router->dispatch($makeRequest('POST', '/api/auth/verify-reset-otp', ['login' => $emailA2, 'code' => $pubCode1]));
+    } catch (ValidationException $e) {
+        $lockedOut = ($e->statusCode === 400);
+    }
+    $check($lockedOut, 'OTP hangus setelah 5 percobaan salah berturut-turut');
+
+    // Re-issue OTP -> verifyResetOtp -> resetPassword -> session_version naik & bisa login password baru
+    Mailer::clearOutbox();
+    $pdo->prepare('UPDATE users SET email_otp_sent_at = NULL WHERE id = ?')->execute([$userAId]);
+    $pubForgot2 = $readResponse($router->dispatch($makeRequest('POST', '/api/auth/forgot-password', ['login' => $usernameA])));
+    $check($pubForgot2['status'] === 200 && count(Mailer::outbox()) === 1, 'forgotPassword via username berhasil kirim OTP');
+    $pubCode2 = Mailer::outbox()[0]['code'];
+
+    $verifyResetOk = $readResponse($router->dispatch($makeRequest('POST', '/api/auth/verify-reset-otp', ['login' => $usernameA, 'code' => $pubCode2])));
+    $check($verifyResetOk['status'] === 200 && $verifyResetOk['data']['valid'] === true, 'verifyResetOtp dengan kode benar lulus');
+
+    $verBeforePubReset = (int) $pdo->query("SELECT session_version FROM users WHERE id = " . $pdo->quote($userAId))->fetchColumn();
+    $passA4 = 'barupub999';
+    $pubResetOk = $readResponse($router->dispatch($makeRequest(
+        'POST',
+        '/api/auth/reset-password',
+        ['login' => $usernameA, 'code' => $pubCode2, 'newPassword' => $passA4]
+    )));
+    $check($pubResetOk['status'] === 200 && $pubResetOk['data']['ok'] === true, 'resetPassword publik berhasil');
+    $verAfterPubReset = (int) $pdo->query("SELECT session_version FROM users WHERE id = " . $pdo->quote($userAId))->fetchColumn();
+    $check($verAfterPubReset === $verBeforePubReset + 1, 'resetPassword menaikkan session_version');
+
+    $loginNewPass = $readResponse($router->dispatch($makeRequest('POST', '/api/auth/login', ['login' => $emailA2, 'password' => $passA4])));
+    $check($loginNewPass['status'] === 200 && $loginNewPass['data']['id'] === $userAId, 'login berhasil dengan password baru hasil reset OTP');
+    $passA2 = $passA4;
 
     // 2i. Delete account (konfirmasi salah -> 400 + audit; konfirmasi benar -> anonimisasi + revoke)
     $badDeleteThrown = false;

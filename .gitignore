@@ -1,4 +1,5 @@
 backend/.env
+backend/.smtp-secret.env
 mcp/node_modules/
 
 # graphify cache

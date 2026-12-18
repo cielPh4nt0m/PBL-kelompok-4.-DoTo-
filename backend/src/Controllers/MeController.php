@@ -8,6 +8,7 @@ use App\Auth\Authenticator;
 use App\Http\ValidationException;
 use App\Request;
 use App\Response;
+use App\Services\EmailOtpService;
 use App\Services\UserService;
 use App\Support\Validator;
 
@@ -97,10 +98,29 @@ final class MeController
         return Response::json(self::toMeDTO($user));
     }
 
+    public static function sendEmailVerificationOtp(Request $req): Response
+    {
+        $auth = Authenticator::resolveUser($req);
+        if ((int) ($auth->user['email_verified'] ?? 0) === 1) {
+            throw new ValidationException('Email sudah terverifikasi.');
+        }
+
+        $res = EmailOtpService::issueAndSend(
+            $auth->user,
+            EmailOtpService::PURPOSE_EMAIL_VERIFY,
+            Authenticator::clientIp($req),
+            true
+        );
+
+        return Response::json($res);
+    }
+
     public static function verifyEmail(Request $req): Response
     {
         $auth = Authenticator::resolveUser($req);
-        $user = UserService::verifyEmail($auth->user['id']);
+        $body = $req->body();
+        $code = Validator::requireString($body, 'code', 1);
+        $user = UserService::verifyEmail($auth->user['id'], $code, Authenticator::clientIp($req));
         return Response::json(self::toMeDTO($user));
     }
 
@@ -112,13 +132,15 @@ final class MeController
         $currentPassword = isset($body['currentPassword']) && is_string($body['currentPassword']) ? $body['currentPassword'] : null;
         $newPassword = Validator::requireString($body, 'newPassword', 6);
         $isReset = isset($body['reset']) && $body['reset'] === true;
+        $otpCode = isset($body['code']) && is_string($body['code']) ? $body['code'] : null;
 
         $newVersion = UserService::changePassword(
             $auth->user['id'],
             $currentPassword,
             $newPassword,
             $isReset,
-            Authenticator::clientIp($req)
+            Authenticator::clientIp($req),
+            $otpCode
         );
         Authenticator::refreshSessionVersion($req, $newVersion);
         return Response::json(['ok' => true]);

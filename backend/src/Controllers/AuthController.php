@@ -101,6 +101,36 @@ final class AuthController
         return Response::json(['ok' => true]);
     }
 
+    public static function forgotPassword(Request $req): Response
+    {
+        $body = $req->body();
+        $login = Validator::requireString($body, 'login', 1);
+        $res = UserService::requestForgotPasswordOtp($login, Authenticator::clientIp($req));
+
+        return Response::json($res);
+    }
+
+    public static function verifyResetOtp(Request $req): Response
+    {
+        $body = $req->body();
+        $login = Validator::requireString($body, 'login', 1);
+        $code = Validator::requireString($body, 'code', 1);
+        UserService::verifyForgotPasswordOtp($login, $code, Authenticator::clientIp($req));
+
+        return Response::json(['valid' => true]);
+    }
+
+    public static function resetPassword(Request $req): Response
+    {
+        $body = $req->body();
+        $login = Validator::requireString($body, 'login', 1);
+        $code = Validator::requireString($body, 'code', 1);
+        $newPassword = Validator::requireString($body, 'newPassword', 6);
+        UserService::resetPasswordWithOtp($login, $code, $newPassword, Authenticator::clientIp($req));
+
+        return Response::json(['ok' => true]);
+    }
+
     /**
      * @return array<string,mixed>
      */

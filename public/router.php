@@ -22,6 +22,7 @@ if ($lower === '/todo.html') {
 // Alias case-insensitive untuk halaman HTML lama (mis. /Login.html, /Welcome.html)
 $aliases = [
     '/login.html' => __DIR__ . '/login.html',
+    '/forgot-password.html' => __DIR__ . '/forgot-password.html',
     '/welcome.html' => __DIR__ . '/welcome.html',
     '/register.html' => __DIR__ . '/register.html',
     '/projects.html' => __DIR__ . '/projects.html',

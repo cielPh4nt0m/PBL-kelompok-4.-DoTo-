@@ -12,7 +12,7 @@
   - `fe-shell.js`: sidebar, status akun/`avatarUrl`, modal tugas, dan `welcome.html`.
   - `pages/profile-settings.js`: `holdButton`, Profile, Settings, Appearance, Notifications, dan AI Preferences.
   - `security.js` + `zip.js`: pengaturan 2FA TOTP, sesi aktif, visibilitas profil (`team`/`public`/`private`), ekspor ZIP akun, dan penghapusan/anonimasi akun.
-  - `auth-page.js`: helper bersama `login.html` & `register.html` (hold-to-reveal password + Google Sign-In).
+  - `auth-page.js`: helper bersama `login.html`, `register.html`, & `forgot-password.html` (hold-to-reveal password + Google Sign-In).
 - **Tema, notifikasi & i18n**:
   - `theme.js`: memuat sinkron `i18n.js` dua arah ID↔EN dengan `MutationObserver`; wajib beri `data-no-i18n="1"` pada teks dinamis user, isi chat AI, serta kode/secret 2FA agar tidak ikut diterjemahkan.
   - `notify.js`: preferensi notifikasi tersinkron ke `/api/me/notification-preferences`.
@@ -28,8 +28,8 @@
 
 - **Auth & sesi**: `Auth/Authenticator.php` — autentikasi Bearer token (`api_tokens`) atau cookie `doto_session`, memvalidasi `users.session_version` dan `users.deleted_at`.
 - **Keamanan & 2FA**:
-  - `Support/Totp.php` (RFC 6238 SHA1 6-digit + 8 kode cadangan hash SHA-256).
-  - `Services/SecurityService.php`, `Controllers/SecurityController.php`, `Repositories/SecurityAuditRepository.php` (`security_audit_logs`).
+  - `Support/Totp.php` (RFC 6238 SHA1 6-digit + 8 kode cadangan hash SHA-256), `Support/Mailer.php` (klien SMTP TLS native PHP + driver `memory` untuk tes).
+  - `Services/EmailOtpService.php` (OTP email 6-digit ter-hash SHA-256, TTL 10 menit, cooldown 60 detik, maks 5 salah), `Services/SecurityService.php`, `Controllers/SecurityController.php`, `Repositories/SecurityAuditRepository.php` (`security_audit_logs`).
 - **Domain utama**: `Services/UserService.php`, `Services/ProjectService.php`, `Services/ProjectMemberService.php` (menghormati `users.visibility = 'private'`), `Services/SegmentService.php`, `Services/TaskService.php`, `Controllers/AiController.php`.
 
 ## Catatan Branch `origin/FE`

@@ -111,4 +111,67 @@ final class Config
         $raw = strtoupper(trim(self::get('AI_THINKING_LEVEL', 'MEDIUM') ?? 'MEDIUM', " \t\n\r\0\x0B'\""));
         return $raw !== '' ? $raw : 'MEDIUM';
     }
+
+    public static function mailDriver(): string
+    {
+        $raw = strtolower(trim(self::get('MAIL_DRIVER', 'smtp') ?? 'smtp', " \t\n\r\0\x0B'\""));
+        return $raw === 'memory' ? 'memory' : 'smtp';
+    }
+
+    public static function smtpHost(): string
+    {
+        $raw = self::get('SMTP_HOST') ?? self::get('MAIL_HOST') ?? '';
+        return trim($raw, " \t\n\r\0\x0B'\"");
+    }
+
+    public static function smtpPort(): int
+    {
+        $raw = trim(self::get('SMTP_PORT', '587') ?? '587', " \t\n\r\0\x0B'\"");
+        $port = (int) $raw;
+        return $port > 0 ? $port : 587;
+    }
+
+    public static function smtpEncryption(): string
+    {
+        $raw = strtolower(trim(self::get('SMTP_ENCRYPTION', 'tls') ?? 'tls', " \t\n\r\0\x0B'\""));
+        return in_array($raw, ['tls', 'ssl', 'none'], true) ? $raw : 'tls';
+    }
+
+    public static function smtpUser(): string
+    {
+        return trim(self::get('SMTP_USER', '') ?? '', " \t\n\r\0\x0B'\"");
+    }
+
+    public static function smtpPass(): string
+    {
+        $raw = trim(self::get('SMTP_PASS', '') ?? '', " \t\n\r\0\x0B'\"");
+        if ($raw !== '' && str_contains(strtolower(self::smtpHost()), 'gmail.com')) {
+            // Gmail App Passwords are often copied as 4 groups separated by spaces.
+            $raw = str_replace(' ', '', $raw);
+        }
+        return $raw;
+    }
+
+    public static function mailFromAddress(): string
+    {
+        $addr = trim(self::get('MAIL_FROM_ADDRESS', '') ?? '', " \t\n\r\0\x0B'\"");
+        return $addr !== '' ? $addr : self::smtpUser();
+    }
+
+    public static function mailFromName(): string
+    {
+        $name = trim(self::get('MAIL_FROM_NAME', 'DoTo') ?? 'DoTo', " \t\n\r\0\x0B'\"");
+        return $name !== '' ? $name : 'DoTo';
+    }
+
+    public static function isMailConfigured(): bool
+    {
+        if (self::mailDriver() === 'memory') {
+            return true;
+        }
+        return self::smtpHost() !== ''
+            && self::smtpUser() !== ''
+            && self::smtpPass() !== ''
+            && self::mailFromAddress() !== '';
+    }
 }

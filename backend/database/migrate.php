@@ -55,6 +55,11 @@ if ($tableExists($pdo, 'users')) {
     $ensureColumn($pdo, 'users', 'two_factor_secret', 'VARCHAR(64) NULL');
     $ensureColumn($pdo, 'users', 'two_factor_pending_secret', 'VARCHAR(64) NULL');
     $ensureColumn($pdo, 'users', 'two_factor_backup_codes', 'TEXT NULL');
+    $ensureColumn($pdo, 'users', 'email_otp_hash', 'CHAR(64) NULL');
+    $ensureColumn($pdo, 'users', 'email_otp_purpose', 'VARCHAR(24) NULL');
+    $ensureColumn($pdo, 'users', 'email_otp_expires_at', 'BIGINT NULL');
+    $ensureColumn($pdo, 'users', 'email_otp_attempts', 'INT NOT NULL DEFAULT 0');
+    $ensureColumn($pdo, 'users', 'email_otp_sent_at', 'BIGINT NULL');
     $ensureColumn($pdo, 'users', 'session_version', 'INT NOT NULL DEFAULT 1');
     $ensureColumn($pdo, 'users', 'deleted_at', 'BIGINT NULL');
 

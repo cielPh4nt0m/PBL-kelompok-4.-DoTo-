@@ -12,6 +12,7 @@ use App\Http\ValidationException;
 use App\Repositories\ApiTokenRepository;
 use App\Repositories\SecurityAuditRepository;
 use App\Repositories\UserRepository;
+use App\Support\Mailer;
 use App\Support\Token;
 use App\Support\Uuid;
 
@@ -52,15 +53,30 @@ final class UserService
         return $row;
     }
 
+    // Cari user aktif berdasarkan username ATAU email.
+    public static function findActiveByLogin(\PDO $pdo, string $login): ?array
+    {
+        $trimmed = trim($login);
+        if ($trimmed === '') {
+            return null;
+        }
+        $user = str_contains($trimmed, '@')
+            ? UserRepository::findByEmail($pdo, strtolower($trimmed))
+            : UserRepository::findByUsername($pdo, strtolower($trimmed));
+
+        if ($user === null || ($user['deleted_at'] ?? null) !== null) {
+            return null;
+        }
+        return $user;
+    }
+
     // Cari user berdasarkan username ATAU email, lalu cocokkan password.
     public static function verifyCredentials(string $login, string $password): ?array
     {
         $pdo = Database::connection();
-        $user = str_contains($login, '@')
-            ? UserRepository::findByEmail($pdo, $login)
-            : UserRepository::findByUsername($pdo, $login);
+        $user = self::findActiveByLogin($pdo, $login);
 
-        if ($user === null || ($user['deleted_at'] ?? null) !== null || $user['password_hash'] === null) {
+        if ($user === null || $user['password_hash'] === null) {
             return null;
         }
 
@@ -150,6 +166,11 @@ final class UserService
             }
             $columns['email'] = $input['email'];
             $columns['email_verified'] = 0;
+            $columns['email_otp_hash'] = null;
+            $columns['email_otp_purpose'] = null;
+            $columns['email_otp_expires_at'] = null;
+            $columns['email_otp_attempts'] = 0;
+            $columns['email_otp_sent_at'] = null;
         }
 
         if (array_key_exists('name', $input) && $input['name'] !== $user['name']) {
@@ -188,15 +209,25 @@ final class UserService
         return $user;
     }
 
-    public static function verifyEmail(string $userId): array
+    public static function verifyEmail(string $userId, string $code, ?string $ip = null): array
     {
         $pdo = Database::connection();
-        UserRepository::updateFields($pdo, $userId, ['email_verified' => 1]);
         $user = UserRepository::findById($pdo, $userId);
-        if ($user === null) {
+        if ($user === null || ($user['deleted_at'] ?? null) !== null) {
             throw new NotFoundException('User not found');
         }
-        return $user;
+
+        if ((int) ($user['email_verified'] ?? 0) !== 1) {
+            EmailOtpService::verifyCode($user, EmailOtpService::PURPOSE_EMAIL_VERIFY, $code, true, $ip);
+            UserRepository::updateFields($pdo, $userId, ['email_verified' => 1]);
+            SecurityAuditRepository::record($pdo, $userId, 'email_verify', 'ok', null, $ip);
+        }
+
+        $updated = UserRepository::findById($pdo, $userId);
+        if ($updated === null) {
+            throw new NotFoundException('User not found');
+        }
+        return $updated;
     }
 
     public static function changePassword(
@@ -204,7 +235,8 @@ final class UserService
         ?string $currentPassword,
         string $newPassword,
         bool $isReset = false,
-        ?string $ip = null
+        ?string $ip = null,
+        ?string $otpCode = null
     ): int {
         $pdo = Database::connection();
         $user = UserRepository::findById($pdo, $userId);
@@ -230,12 +262,95 @@ final class UserService
             throw new ValidationException('New password must be different from current password');
         }
 
+        if ($isReset) {
+            if ($otpCode === null || trim($otpCode) === '') {
+                throw new ValidationException('Kode OTP wajib diisi.', ['code' => 'required']);
+            }
+            EmailOtpService::verifyCode($user, EmailOtpService::PURPOSE_PASSWORD_RESET, $otpCode, true, $ip);
+        }
+
         $hash = password_hash($newPassword, PASSWORD_BCRYPT);
-        UserRepository::updateFields($pdo, $userId, ['password_hash' => $hash]);
+        $updates = ['password_hash' => $hash];
+        if ($isReset) {
+            $updates['email_verified'] = 1;
+        }
+        UserRepository::updateFields($pdo, $userId, $updates);
         $newVersion = UserRepository::incrementSessionVersion($pdo, $userId);
         SecurityAuditRepository::record($pdo, $userId, 'password_change', 'ok', $isReset ? 'reset' : null, $ip);
 
         return $newVersion;
+    }
+
+    /**
+     * @return array{sent:bool,expiresInSeconds:int,cooldownSeconds:int}
+     */
+    public static function requestForgotPasswordOtp(string $login, ?string $ip = null): array
+    {
+        Mailer::assertConfigured();
+
+        $pdo = Database::connection();
+        $user = self::findActiveByLogin($pdo, $login);
+        if ($user === null) {
+            SecurityAuditRepository::record($pdo, null, 'password_reset_request', 'not_found', mb_substr($login, 0, 120), $ip);
+            return [
+                'sent' => true,
+                'expiresInSeconds' => (int) (EmailOtpService::TTL_MS / 1000),
+                'cooldownSeconds' => (int) (EmailOtpService::COOLDOWN_MS / 1000),
+            ];
+        }
+
+        EmailOtpService::issueAndSend($user, EmailOtpService::PURPOSE_PASSWORD_RESET, $ip, false);
+        SecurityAuditRepository::record($pdo, $user['id'], 'password_reset_request', 'ok', 'forgot_password', $ip);
+
+        return [
+            'sent' => true,
+            'expiresInSeconds' => (int) (EmailOtpService::TTL_MS / 1000),
+            'cooldownSeconds' => (int) (EmailOtpService::COOLDOWN_MS / 1000),
+        ];
+    }
+
+    public static function verifyForgotPasswordOtp(string $login, string $code, ?string $ip = null): void
+    {
+        $normalized = EmailOtpService::normalizeCode($code);
+        if (preg_match('/^\d{6}$/', $normalized) !== 1) {
+            throw new ValidationException('Kode OTP harus 6 digit angka.', ['code' => 'Kode OTP harus 6 digit angka.']);
+        }
+
+        $pdo = Database::connection();
+        $user = self::findActiveByLogin($pdo, $login);
+        if ($user === null) {
+            throw new ValidationException('Kode OTP tidak valid atau sudah kedaluwarsa.', ['code' => 'Kode OTP tidak valid atau sudah kedaluwarsa.']);
+        }
+
+        EmailOtpService::verifyCode($user, EmailOtpService::PURPOSE_PASSWORD_RESET, $normalized, false, $ip);
+    }
+
+    public static function resetPasswordWithOtp(string $login, string $code, string $newPassword, ?string $ip = null): void
+    {
+        if (mb_strlen($newPassword) < 6) {
+            throw new ValidationException('Password minimal 6 karakter', ['newPassword' => 'min 6']);
+        }
+
+        $pdo = Database::connection();
+        $user = self::findActiveByLogin($pdo, $login);
+        if ($user === null) {
+            throw new ValidationException('Kode OTP tidak valid atau sudah kedaluwarsa.', ['code' => 'Kode OTP tidak valid atau sudah kedaluwarsa.']);
+        }
+
+        $hasPassword = ($user['password_hash'] !== null && $user['password_hash'] !== '');
+        if ($hasPassword && password_verify($newPassword, $user['password_hash'])) {
+            throw new ValidationException('New password must be different from current password', ['newPassword' => 'same']);
+        }
+
+        EmailOtpService::verifyCode($user, EmailOtpService::PURPOSE_PASSWORD_RESET, $code, true, $ip);
+
+        $hash = password_hash($newPassword, PASSWORD_BCRYPT);
+        UserRepository::updateFields($pdo, $user['id'], [
+            'password_hash' => $hash,
+            'email_verified' => 1,
+        ]);
+        UserRepository::incrementSessionVersion($pdo, $user['id']);
+        SecurityAuditRepository::record($pdo, $user['id'], 'password_change', 'ok', 'forgot_password_otp', $ip);
     }
 
     public static function getNotificationPreferences(string $userId): array

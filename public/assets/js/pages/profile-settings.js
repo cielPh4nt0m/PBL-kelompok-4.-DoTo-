@@ -310,8 +310,8 @@ const PF_I18N = {
     lMail: 'Email', phMail: 'nama@email.com', lRole: 'Role Pengguna (bidang keahlian)', phRole: 'Contoh: Engineer, Chef, Desainer...',
     lBio: 'Bio Singkat', phBio: 'Tulis sedikit tentang diri Anda...', lTeam: 'Nama Tim (tim utama)', lJoined: 'Tanggal Bergabung',
     lProjects: 'Daftar Proyek yang Diikuti (opsional)', bEdit: 'Edit Profil', bSave: 'Simpan Perubahan', bCancel: 'Batalkan',
-    verifyBtn: 'Klik untuk verifikasi', verifyNote: 'Template email belum tersedia; tombol ini mensimulasikan klik tautan verifikasi.',
-    verifyMsg: (e) => `Tautan verifikasi dikirim ke ${e}. Silakan cek Gmail/email Anda, lalu verifikasi.`, verified: 'Email berhasil diverifikasi.',
+    sendOtpBtn: 'Kirim Kode OTP', verifyBtn: 'Verifikasi', verifyNote: 'Kirim kode OTP 6 digit ke alamat email Anda untuk menyelesaikan verifikasi.',
+    verifyMsg: (e) => `Email ${e} belum terverifikasi.`, otpSent: 'Kode OTP verifikasi dikirim ke email Anda.', otpBad: 'Masukkan kode OTP 6 digit angka.', verified: 'Email berhasil diverifikasi.',
     needEdit: 'Klik "Edit Profil" terlebih dahulu jika ingin mengisi kolom ini.', autoJoined: 'Terisi otomatis oleh sistem.',
     nameReq: 'Nama lengkap wajib diisi (2–60 karakter).', userFmt: 'Username 3–32 karakter: huruf kecil, angka, titik, atau _ (tanpa spasi).',
     userTaken: 'Username sudah dipakai. Silakan ganti dengan yang lain.', mailFmt: 'Format email tidak valid.', mailTaken: 'Email sudah terdaftar di akun lain.',
@@ -327,8 +327,8 @@ const PF_I18N = {
     lMail: 'Email', phMail: 'name@email.com', lRole: 'User Role (field of expertise)', phRole: 'e.g. Engineer, Chef, Designer...',
     lBio: 'Short Bio', phBio: 'Write a little about yourself...', lTeam: 'Team Name (main team)', lJoined: 'Joined Date',
     lProjects: 'Projects You Follow (optional)', bEdit: 'Edit Profile', bSave: 'Save Changes', bCancel: 'Cancel',
-    verifyBtn: 'Click to verify', verifyNote: 'The email template is not ready yet; this button simulates clicking the verification link.',
-    verifyMsg: (e) => `A verification link was sent to ${e}. Please check your inbox, then verify.`, verified: 'Email verified successfully.',
+    sendOtpBtn: 'Send OTP Code', verifyBtn: 'Verify', verifyNote: 'Send a 6-digit OTP code to your email address to complete verification.',
+    verifyMsg: (e) => `Email ${e} is not verified yet.`, otpSent: 'Verification OTP sent to your email.', otpBad: 'Enter the 6-digit OTP code.', verified: 'Email verified successfully.',
     needEdit: 'Click "Edit Profile" first if you want to fill in this field.', autoJoined: 'Filled in automatically by the system.',
     nameReq: 'Full name is required (2–60 characters).', userFmt: 'Username must be 3–32 characters: lowercase letters, numbers, dot, or _ (no spaces).',
     userTaken: 'This username is already taken. Please choose another one.', mailFmt: 'Invalid email format.', mailTaken: 'This email is already registered to another account.',
@@ -407,9 +407,44 @@ export function initProfilePage(ctx) {
     sel.value = me.teamKey && projects.some((r) => r.p.key === me.teamKey) ? me.teamKey : projects.length === 1 ? projects[0].p.key : '';
     $('pfJoined').value = joinedOf(sel.value);
   }
+  let pfOtpCooldown = 0;
+  let pfOtpTimer = null;
+  function updatePfResendBtn() {
+    const btn = $('pfResendOtpBtn');
+    if (!btn) return;
+    if (pfOtpCooldown > 0) {
+      btn.disabled = true;
+      btn.textContent = lang === 'en' ? `Resend (${pfOtpCooldown}s)` : `Kirim ulang (${pfOtpCooldown}s)`;
+    } else {
+      btn.disabled = false;
+      btn.textContent = lang === 'en' ? 'Resend' : 'Kirim ulang';
+    }
+  }
+  function startPfCooldown(sec = 60) {
+    if (pfOtpTimer) clearInterval(pfOtpTimer);
+    pfOtpCooldown = Math.max(0, Number(sec) || 60);
+    updatePfResendBtn();
+    if (pfOtpCooldown <= 0) return;
+    pfOtpTimer = setInterval(() => {
+      pfOtpCooldown -= 1;
+      if (pfOtpCooldown <= 0) {
+        pfOtpCooldown = 0;
+        clearInterval(pfOtpTimer);
+        pfOtpTimer = null;
+      }
+      updatePfResendBtn();
+    }, 1000);
+  }
   function showVerify() {
-    $('pfVerify').hidden = me.emailVerified !== false;
+    const unverified = me.emailVerified === false;
+    $('pfVerify').hidden = !unverified;
     $('pfVerifyTxt').textContent = tr('verifyMsg', me.email);
+    if (!unverified) {
+      $('pfOtpWrap').hidden = true;
+      $('pfSendOtpBtn').hidden = false;
+      $('pfOtpInput').value = '';
+    }
+    updatePfResendBtn();
   }
   function fill() {
     $('pfName').value = dispName();
@@ -547,14 +582,43 @@ export function initProfilePage(ctx) {
     setEditing(false);
     toast(tr('saved'));
   };
-  $('pfVerifyBtn').onclick = async () => {
+  async function sendProfileOtp(triggerBtn) {
+    if (triggerBtn) triggerBtn.disabled = true;
     try {
-      me = await api.post('/me/email/verify');
+      const res = await api.post('/me/email/send-otp');
+      $('pfSendOtpBtn').hidden = true;
+      $('pfOtpWrap').hidden = false;
+      $('pfOtpInput').focus();
+      startPfCooldown(res.cooldownSeconds || 60);
+      toast(tr('otpSent'));
+    } catch (err) {
+      toast(errorText(err));
+      if (triggerBtn && triggerBtn.id === 'pfSendOtpBtn') triggerBtn.disabled = false;
+      else updatePfResendBtn();
+    }
+  }
+  $('pfSendOtpBtn').onclick = () => sendProfileOtp($('pfSendOtpBtn'));
+  $('pfResendOtpBtn').onclick = () => { if (pfOtpCooldown <= 0) sendProfileOtp($('pfResendOtpBtn')); };
+  $('pfOtpInput').addEventListener('input', () => {
+    $('pfOtpInput').value = $('pfOtpInput').value.replace(/\D/g, '').slice(0, 6);
+  });
+  $('pfVerifyBtn').onclick = async () => {
+    const code = $('pfOtpInput').value.replace(/\D/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      toast(tr('otpBad'));
+      $('pfOtpInput').focus();
+      return;
+    }
+    $('pfVerifyBtn').disabled = true;
+    try {
+      me = await api.post('/me/email/verify', { code });
       setUser(me);
       showVerify();
       toast(tr('verified'));
     } catch (err) {
       toast(errorText(err));
+    } finally {
+      $('pfVerifyBtn').disabled = false;
     }
   };
 

@@ -44,7 +44,7 @@
       <p class="error" id="ec"></p>
     </div>
 
-    <a class="forgot" href="#" id="fg">Forgot Password?</a>
+    <a class="forgot" href="forgot-password.html" id="fg">Forgot Password?</a>
     <button class="btn btn-primary" id="go" type="submit">Get Started</button>
     <p class="switch">Don't have an account? <a href="register.html">Register</a></p>
     <div class="divider">or</div>
@@ -132,10 +132,7 @@ $('f').onsubmit = (e) => {
 const qs = new URLSearchParams(location.search);
 if (qs.get('deleted')) st.textContent = 'Akun Anda telah dihapus.';
 if (qs.get('registered')) st.textContent = 'Akun berhasil dibuat. Silakan login.';
-$('fg').onclick = (e) => {
-  e.preventDefault();
-  st.textContent = 'Untuk ganti password, silakan masuk lalu buka Settings > Security & Privacy.';
-};
+if (qs.get('reset')) st.textContent = 'Kata sandi berhasil diperbarui. Silakan login.';
 
 initGoogleAuth({ btn: $('gg'), wrap: $('ggBtnWrap'), statusEl: st, text: 'signin_with' });
 </script>
