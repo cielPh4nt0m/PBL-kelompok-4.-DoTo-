@@ -165,11 +165,13 @@ function buildSidebar() {
     </nav>
 
     <section class="projects hide-c" aria-label="Projects" id="sidebarProjects">
-      <h2>Projects</h2>
+      <div class="projects-head">
+        <h2>Projects</h2>
+        <button class="add" id="addBtn" aria-label="Tambah tugas" title="Tambah tugas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Tambah tugas</span></button>
+      </div>
       <div id="projectListNav">
         <div class="prow">
           <button class="proj" id="p4" aria-expanded="false" aria-controls="p4sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><span id="activeProjName">Memuat…</span></button>
-          <button class="add" id="addBtn" aria-label="Tambah tugas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Tambah tugas</span></button>
         </div>
         <ul class="psub sublist" id="p4sub" hidden>
           <li><button class="subi" data-sub="calendar">Calendar</button></li>

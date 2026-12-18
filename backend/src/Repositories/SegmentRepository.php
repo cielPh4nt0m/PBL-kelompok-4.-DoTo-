@@ -51,4 +51,20 @@ final class SegmentRepository
             'created_at' => $row['created_at'],
         ]);
     }
+
+    public static function deleteById(\PDO $pdo, string $segmentId): void
+    {
+        $pdo->prepare('DELETE tt FROM task_tags tt INNER JOIN tasks t ON t.id = tt.task_id WHERE t.segment_id = ?')
+            ->execute([$segmentId]);
+        $pdo->prepare('DELETE th FROM task_history th INNER JOIN tasks t ON t.id = th.task_id WHERE t.segment_id = ?')
+            ->execute([$segmentId]);
+        $pdo->prepare('DELETE taq FROM task_archive_queue taq INNER JOIN tasks t ON t.id = taq.task_id WHERE t.segment_id = ?')
+            ->execute([$segmentId]);
+        $pdo->prepare('DELETE tah FROM task_assignment_history tah INNER JOIN tasks t ON t.id = tah.task_id WHERE t.segment_id = ?')
+            ->execute([$segmentId]);
+        $pdo->prepare('DELETE FROM tasks WHERE segment_id = ?')
+            ->execute([$segmentId]);
+        $pdo->prepare('DELETE FROM segments WHERE id = ?')
+            ->execute([$segmentId]);
+    }
 }

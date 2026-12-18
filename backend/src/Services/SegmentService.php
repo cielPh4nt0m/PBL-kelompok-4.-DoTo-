@@ -57,4 +57,16 @@ final class SegmentService
         }
         return $segment;
     }
+
+    public static function deleteSegment(string $projectId, string $segmentId): void
+    {
+        $segment = self::getSegmentByIdOrThrow($segmentId);
+        if ($segment['project_id'] !== $projectId) {
+            throw new NotFoundException('Segment not found');
+        }
+
+        Database::transaction(function (\PDO $tx) use ($segmentId): void {
+            SegmentRepository::deleteById($tx, $segmentId);
+        });
+    }
 }

@@ -386,7 +386,18 @@ textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
   scroll-padding-inline: 16px;
 }
 .segment-col { flex: none; width: 300px; padding: 14px; scroll-snap-align: start; }
-.segment-col > h2 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; font-size: .98rem; font-weight: 700; }
+.segment-col > h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .98rem; font-weight: 700; }
+.seg-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.seg-del-btn {
+  width: 24px; height: 24px; display: inline-grid; place-items: center;
+  border-radius: 7px; border: 1px solid rgba(248, 113, 113, .30);
+  background: rgba(239, 68, 68, .12); color: #f87171;
+  font-size: .95rem; font-weight: 700; line-height: 1; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s, transform .15s;
+}
+.seg-del-btn:hover { background: rgba(239, 68, 68, .26); border-color: rgba(248, 113, 113, .6); color: #fff; transform: scale(1.06); }
+.seg-del-btn:disabled { opacity: .45; cursor: wait; transform: none; }
 .status-group { margin-top: 12px; }
 .status-group h3 { display: flex; justify-content: space-between; margin: 0 0 6px; }
 .task-card { padding: 10px 12px; margin-bottom: 8px; }
@@ -670,7 +681,8 @@ body.app-page .item:hover { background: var(--nav-hover-bg); }
 body.app-page .item svg { width: 22px; height: 22px; flex: none; }
 
 body.app-page .projects { margin-top: 18px; padding: 0 4px; overflow-y: auto; min-height: 0; }
-body.app-page .projects h2 { margin: 0 0 6px 6px; font-size: 1.5rem; font-weight: 500; }
+body.app-page .projects-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px 6px; padding-right: 4px; }
+body.app-page .projects h2 { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.15; }
 body.app-page .prow { display: flex; align-items: center; gap: 2px; }
 body.app-page .proj { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 8px; font-size: .82rem; font-weight: 500; text-align: left; }
 body.app-page .proj:hover { background: var(--nav-hover-bg); }

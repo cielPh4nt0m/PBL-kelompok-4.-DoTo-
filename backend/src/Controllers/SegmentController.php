@@ -38,4 +38,14 @@ final class SegmentController
 
         return Response::json(TaskService::toSegmentDTO($segment), 201);
     }
+
+    public static function delete(Request $req): Response
+    {
+        Authenticator::resolveUser($req);
+
+        $project = ProjectService::getProjectByKeyOrThrow($req->params['key']);
+        SegmentService::deleteSegment($project['id'], $req->params['segmentId']);
+
+        return Response::json(['ok' => true]);
+    }
 }

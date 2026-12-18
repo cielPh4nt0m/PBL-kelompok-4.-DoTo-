@@ -57,6 +57,7 @@ return function (Router $router): void {
 
     $router->add('GET', '/api/projects/:key/segments', [SegmentController::class, 'list']);
     $router->add('POST', '/api/projects/:key/segments', [SegmentController::class, 'create']);
+    $router->add('DELETE', '/api/projects/:key/segments/:segmentId', [SegmentController::class, 'delete']);
 
     $router->add('POST', '/api/projects/:key/tasks', [TaskController::class, 'create']);
 

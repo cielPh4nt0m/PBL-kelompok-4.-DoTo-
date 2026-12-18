@@ -205,8 +205,34 @@ function addTaskControl(segment) {
 }
 
 function segmentColumn({ segment, tasks }) {
+  const delBtn = h('button', {
+    class: 'seg-del-btn',
+    type: 'button',
+    title: `Hapus segment ${segment.name}`,
+    'aria-label': `Hapus segment ${segment.name}`,
+    onclick: async () => {
+      const msg = tasks.length
+        ? `Hapus segment "${segment.name}" beserta ${tasks.length} task di dalamnya?`
+        : `Hapus segment "${segment.name}"?`;
+      if (!window.confirm(msg)) return;
+      delBtn.disabled = true;
+      try {
+        await api.del(`/projects/${encodeURIComponent(key)}/segments/${encodeURIComponent(segment.id)}`);
+        if (openFormSegment === segment.id) openFormSegment = null;
+        await render();
+      } catch (ex) {
+        delBtn.disabled = false;
+        window.alert(errorText(ex));
+      }
+    },
+  }, '×');
+
   return h('section', { class: 'segment-col g1' },
-    h('h2', {}, segment.name, h('span', { class: 'chip' }, String(tasks.length))),
+    h('h2', {},
+      h('span', { class: 'seg-title' }, segment.name),
+      h('span', { class: 'seg-actions' },
+        h('span', { class: 'chip' }, String(tasks.length)),
+        delBtn)),
     STATUSES.map((status) => {
       const list = tasks.filter((t) => t.status === status);
       return h('div', { class: 'status-group', 'data-segment-id': segment.id, 'data-status': status },

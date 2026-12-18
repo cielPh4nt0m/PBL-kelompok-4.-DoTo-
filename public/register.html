@@ -50,7 +50,6 @@
       <p class="error" id="ep"></p>
     </div>
 
-    <a class="forgot" href="#" id="fg">Forgot Password?</a>
     <button class="btn btn-primary" id="go" type="submit">Get Started</button>
     <div class="divider">or</div>
     <button class="btn btn-outline" type="button" id="gg">
@@ -113,11 +112,6 @@ $('f').onsubmit = (ev) => {
       go.textContent = 'Get Started';
       st.textContent = err.message;
     });
-};
-
-$('fg').onclick = (ev) => {
-  ev.preventDefault();
-  st.textContent = 'Untuk ganti password, silakan masuk lalu buka Settings > Security & Privacy.';
 };
 
 initGoogleAuth({ btn: $('gg'), wrap: $('ggBtnWrap'), statusEl: st, text: 'signup_with' });
